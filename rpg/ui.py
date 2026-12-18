@@ -503,6 +503,27 @@ class UIManager:
             b_lbl = self.fonts["tiny"].render(boss_tag, True, (255, 240, 240))
             surface.blit(b_lbl, (bx + badge_w // 2 - b_lbl.get_width() // 2, by + badge_h // 2 - b_lbl.get_height() // 2))
 
+    def _draw_recall_bar(self, surface: pygame.Surface, player: Any) -> None:
+        """Renders the town-return recall channeling progress bar above the HUD."""
+        duration = max(0.001, float(getattr(player, "recall_channel_duration", 3.0)))
+        remaining = max(0.0, float(getattr(player, "recall_channel_timer", 0.0)))
+        ratio = max(0.0, min(1.0, 1.0 - remaining / duration))
+
+        bar_w, bar_h = 280, 16
+        bx = (SCREEN_WIDTH - bar_w) // 2
+        by = 96
+
+        label_font = self.fonts.get("small")
+        label = label_font.render(f"✨ Returning to Asterra Village... {remaining:.1f}s", True, (180, 235, 255))
+        surface.blit(label, (bx + (bar_w - label.get_width()) // 2, by - 18))
+
+        pygame.draw.rect(surface, (20, 28, 42), (bx - 2, by - 2, bar_w + 4, bar_h + 4), border_radius=5)
+        pygame.draw.rect(surface, (30, 42, 60), (bx, by, bar_w, bar_h), border_radius=4)
+        if ratio > 0:
+            fill = pygame.Rect(bx, by, max(2, int(bar_w * ratio)), bar_h)
+            pygame.draw.rect(surface, (0, 200, 255), fill, border_radius=4)
+        pygame.draw.rect(surface, (120, 220, 255), (bx - 2, by - 2, bar_w + 4, bar_h + 4), 1, border_radius=5)
+
     def draw_hud(self, surface: pygame.Surface, player: Any, game: Any = None) -> None:
         """Renders standard top-left health/mana bars, location badges, active buffs, and offscreen danger chevrons with modular HUD declutter modes."""
         if self.hud_mode == "hidden":

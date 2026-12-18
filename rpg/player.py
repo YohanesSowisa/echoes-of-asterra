@@ -8,7 +8,7 @@ from typing import List, Any, Tuple
 from rpg.sprite import BaseSprite
 from rpg.constants import (
     DIR_DOWN, DIR_UP, DIR_LEFT, DIR_RIGHT,
-    STATE_GAME_OVER, ITEM_WEAPON, ITEM_SHIELD,
+    STATE_GAME_OVER, MAP_VILLAGE, ITEM_WEAPON, ITEM_SHIELD,
     SKILL_DASH, SKILL_HEALING, SKILL_FIREBALL, SKILL_ICE_SPIKE, SKILL_SWORD_MASTERY
 )
 from rpg.settings import (
@@ -706,7 +706,7 @@ class Player(BaseSprite):
                 if self.recall_channel_timer <= 0.0:
                     self.is_channeling_recall = False
                     if hasattr(self, "game") and self.game:
-                        self.game.world_manager.load_map("overworld", self, portal_spawn=False, portal_coord=(400, 300))
+                        self.game.world_manager.load_map(MAP_VILLAGE, self, portal_spawn=False)
                         from rpg.notification import NotificationPriority
                         self.game.notification_manager.push_toast("✨ Recalled to Asterra Village!", NotificationPriority.HIGH, (0, 220, 255))
                         self.sound_manager.play_sound("levelup")

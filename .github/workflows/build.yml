@@ -44,8 +44,11 @@ jobs:
           pip install -r requirements-dev.txt
 
       - name: Run Test Suite
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
         run: |
-          python -m unittest discover -s tests
+          python tests/run_suite.py
 
       - name: Build Standalone Executable
         run: |

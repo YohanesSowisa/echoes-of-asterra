@@ -673,6 +673,38 @@ class SporeNestSprite(BaseSprite):
             # Glowing pustules
             pygame.draw.circle(self.image, (255, 230, 80), (16, 12), 2)
 
+    def check_interaction_range(self, player_pos: pygame.math.Vector2) -> bool:
+        """Updates interaction prompt visibility based on player proximity."""
+        if self.is_cleansed:
+            self.show_indicator = False
+            return False
+        dist = (self.pos - player_pos).length()
+        self.show_indicator = (dist <= self.interact_radius)
+        return self.show_indicator
+
+    def draw_indicator(self, surface: pygame.Surface, camera_offset: pygame.math.Vector2) -> None:
+        """Renders floating cleanse prompt above the nest when the player is nearby."""
+        if not self.show_indicator or self.is_cleansed:
+            return
+
+        offset_pos = self.pos - camera_offset
+        cx, cy = int(offset_pos.x), int(offset_pos.y) - 26
+
+        font = pygame.font.Font(None, 16)
+        txt = "[F] Cleanse Spore Nest"
+        text_surf = font.render(txt, True, (220, 255, 220))
+        w, h = text_surf.get_width() + 12, text_surf.get_height() + 6
+
+        badge_rect = pygame.Rect(0, 0, w, h)
+        badge_rect.center = (cx, cy)
+
+        badge_surf = pygame.Surface((w, h), pygame.SRCALPHA)
+        pygame.draw.rect(badge_surf, (18, 30, 20, 220), (0, 0, w, h), border_radius=4)
+        pygame.draw.rect(badge_surf, (100, 240, 120), (0, 0, w, h), 1, border_radius=4)
+
+        surface.blit(badge_surf, badge_rect.topleft)
+        surface.blit(text_surf, text_surf.get_rect(center=badge_rect.center))
+
     def interact(self, player: Any) -> None:
         if self.is_cleansed:
             return
@@ -1007,6 +1039,11 @@ class WorldManager:
         else:
             game.mire_herb_sprites.empty()
 
+        if not hasattr(game, "spore_nest_sprites"):
+            game.spore_nest_sprites = pygame.sprite.Group()
+        else:
+            game.spore_nest_sprites.empty()
+
         if map_name == MAP_SUNKEN_MIRE:
             w_tiles = GRID_WIDTH
             h_tiles = GRID_HEIGHT
@@ -1032,7 +1069,7 @@ class WorldManager:
                 ]
                 for n_pos, n_id in nest_coords:
                     is_cleansed = not mm.spore_nests.get(n_id, True)
-                    nest_sp = SporeNestSprite(n_pos, n_id, is_cleansed, [game.visible_sprites, game.spore_nest_sprites if hasattr(game, "spore_nest_sprites") else game.visible_sprites])
+                    nest_sp = SporeNestSprite(n_pos, n_id, is_cleansed, [game.visible_sprites, game.spore_nest_sprites])
                     nest_sp.game = game
 
         # 5f. Spawns Fortified Outposts & Stationed Guards (Pillar #3)

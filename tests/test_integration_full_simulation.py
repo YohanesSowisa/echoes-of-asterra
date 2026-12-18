@@ -456,6 +456,34 @@ class TestIntegrationFullSimulation(unittest.TestCase):
             print(f"{name:<30} | {calls:<8} | {tot_ms:<12.3f} | {avg_ms:<14.5f} | {pct:>6.2f}%")
         print("=" * 80)
 
+    def test_every_map_loads_updates_and_draws(self) -> None:
+        """Regression: all maps (including Sunken Mire) must survive a full update/draw frame."""
+        from rpg.constants import (
+            MAP_VILLAGE, MAP_FOREST, MAP_RUINS, MAP_CAVE, MAP_LAKE,
+            MAP_MOUNTAIN, MAP_DUNGEON, MAP_SECRET, MAP_SUNKEN_MIRE,
+            MAP_SUBMERGED_TEMPLE, MAP_CRYPT
+        )
+        for map_name in [
+            MAP_VILLAGE, MAP_FOREST, MAP_RUINS, MAP_CAVE, MAP_LAKE,
+            MAP_MOUNTAIN, MAP_DUNGEON, MAP_SECRET, MAP_SUNKEN_MIRE,
+            MAP_SUBMERGED_TEMPLE, MAP_CRYPT
+        ]:
+            with self.subTest(map_name=map_name):
+                self.game.game_state = STATE_PLAYING
+                self.game.world_manager.load_map(map_name, self.game.player, portal_spawn=False)
+                self.game.update()
+                self.game.draw()
+
+    def test_recall_hud_renders_while_channeling(self) -> None:
+        """Regression: pressing [T] must not crash the HUD draw path."""
+        self.game.player.start_recall()
+        self.assertTrue(self.game.player.is_channeling_recall)
+        try:
+            self.game.draw()
+        finally:
+            self.game.player.is_channeling_recall = False
+            self.game.player.recall_channel_timer = 0.0
+
 
 if __name__ == "__main__":
     unittest.main()

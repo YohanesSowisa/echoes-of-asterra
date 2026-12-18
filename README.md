@@ -1,8 +1,8 @@
-# Echoes of Asterra — Living World Action RPG (`v2.2.4`)
+# Echoes of Asterra — Living World Action RPG (`v2.2.5`)
 
-> 🏷️ **Version**: `v2.2.4` (WebAssembly Browser Distribution & Pygbag Support)  
-> 🧪 **Automated Tests**: **420 / 420 Tests Passing (100% Green)** (389 Unit/Soak Tests + 17 Dynamic Lead Tests + 14 Cross-Module Audit Tests)  
-> 📘 **Dokumen Serah Terima AI / Developer**: Lihat [handover.md](handover.md) untuk panduan arsitektur & kelanjutan proyek di sesi chat baru.  
+> 🏷️ **Version**: `v2.2.5` (Runtime Stability, Recall & Sunken Mire Fixes)
+> 🧪 **Automated Tests**: **423 / 423 Tests Passing (100% Green)** (392 Unit/Soak/Integration Tests + 17 Dynamic Lead Tests + 14 Cross-Module Audit Tests)
+> 📘 **Dokumen Serah Terima AI / Developer**: Lihat [handover.md](handover.md) untuk panduan arsitektur & kelanjutan proyek di sesi chat baru.
 > 📜 **Histori Log Pembaruan**: Lihat [update_logs.md](update_logs.md) untuk riwayat lengkap penambahan fitur & perbaikan bug.
 
 **Echoes of Asterra** is a complete, production-quality, top-down Action RPG built from scratch in Python 3.10+ using **Pygame Community Edition (`pygame-ce`)**.

@@ -107,8 +107,17 @@ class TestQoLPhase2(unittest.TestCase):
         # Complete tick
         self.player.update(2.1)
         self.assertFalse(self.player.is_channeling_recall)
-        self.assertEqual(self.game.world_manager.current_map_name, "overworld")
-        self.assertEqual((self.player.pos.x, self.player.pos.y), (400.0, 300.0))
+        self.assertEqual(self.game.world_manager.current_map_name, "village")
+        self.assertIsNone(self.game.world_manager.loaded_maps[-1][1])
+
+    def test_recall_bar_renders_without_crashing(self):
+        """Regression: the recall HUD bar must exist and render while channeling."""
+        ui = UIManager()
+        surface = pygame.Surface((1024, 768), pygame.SRCALPHA)
+        self.player.is_channeling_recall = True
+        self.player.recall_channel_timer = 1.5
+        ui._draw_recall_bar(surface, self.player)
+        self.assertTrue(hasattr(ui, "_draw_recall_bar"))
 
     def test_player_recall_interrupted_by_damage(self):
         """Taking damage must immediately cancel active recall channeling."""
