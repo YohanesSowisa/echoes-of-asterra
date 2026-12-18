@@ -259,7 +259,7 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 
 ### 5.1 Struktur & maintainability
 
-- [ ] **P3-1** File raksasa: `rpg/ui.py` 4085 baris, `rpg/enemy.py` 1555, `rpg/world.py` 1414, `rpg/game.py` 1367. Pecah per tanggung jawab. **Keputusan Q13 = A:** dikerjakan setelah P0–P2 selesai, satu modul per batch. **Status v2.2.16:** `ui.py` → `rpg/ui/`, `world.py` → `rpg/world/`, dan `enemy.py` → `rpg/enemy/` sudah dipecah; `game.py` menyusul.
+- [x] **P3-1** File raksasa: `rpg/ui.py` 4085 baris, `rpg/enemy.py` 1555, `rpg/world.py` 1414, `rpg/game.py` 1367. Pecah per tanggung jawab. **Keputusan Q13 = A:** dikerjakan setelah P0–P2 selesai, satu modul per batch. **Status v2.2.17:** `ui.py` → `rpg/ui/`, `world.py` → `rpg/world/`, `enemy.py` → `rpg/enemy/`, dan `game.py` → `rpg/game/` semuanya sudah dipecah.
 - [ ] **P3-2** 159 temuan pyflakes (mayoritas unused import). Contoh produksi: `rpg/save.py:14`, `rpg/companion.py:13`, `rpg/festival.py:15`, `rpg/epochs.py:15`. **Status v2.2.10:** `rpg/` + `main.py` bersih (0 temuan); 94 temuan tersisa di `tests/` didefer ke Modul 5.4.
 - [x] **P3-3** Key duplikat di `ITEM_DATABASE`: `"Luminescent Spore"`/`"luminescent_spore"` didefinisikan dua kali dengan rarity/stats berbeda; definisi kedua menimpa yang pertama (`rpg/items.py`).
 - [x] **P3-4** Dua implementasi sorting inventory: `auto_sort` (`rpg/inventory.py:89`) dan `sort_inventory` (`:168`) dengan urutan berbeda.
@@ -456,6 +456,6 @@ Batch 5 dikerjakan satu modul per commit, berurutan dari risiko terendah. Setiap
 | **5.5 Pecah `ui.py`** | P3-1 untuk `ui.py` (4153 baris) | Tinggi | [x] v2.2.14 |
 | **5.6 Pecah `world.py`** | P3-1 untuk `world.py` (1487 baris) | Tinggi | [x] v2.2.15 |
 | **5.7 Pecah `enemy.py`** | P3-1 untuk `enemy.py` (1598 baris) | Tinggi | [x] v2.2.16 |
-| **5.8 Pecah `game.py`** | P3-1 untuk `game.py` (1414 baris) | Tinggi | [ ] |
+| **5.8 Pecah `game.py`** | P3-1 untuk `game.py` (1414 baris) | Tinggi | [x] v2.2.17 |
 
 **Entry criteria Modul 5.1:** `pyflakes rpg main.py` = 55 temuan; `sort_inventory` tanpa pemakai; `math_sin` terdefinisi 3x dan hanya dipakai di `ai.py`; key `Luminescent Spore` didefinisikan 2x.
