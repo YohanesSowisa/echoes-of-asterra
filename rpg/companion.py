@@ -377,8 +377,8 @@ class CompanionManager:
                             item_obj = create_item(item_name.lower().replace(" ", "_"))
                             if item_obj:
                                 player.inventory.add_item(item_obj)
-                        except Exception:
-                            pass
+                        except Exception as e:
+                            logger.warning("Failed to grant expedition item %s: %s", item_name, e)
 
                 comp.expedition = None
                 if self.event_bus:

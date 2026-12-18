@@ -853,5 +853,67 @@ class TestBatch4Regressions(unittest.TestCase):
                 self.assertEqual(loaded["dialogue_speed"], "normal")
 
 
+class TestModule52Regressions(unittest.TestCase):
+    """Regression coverage for event error handling, atomic inventory adds and wired attributes."""
+
+    def setUp(self) -> None:
+        pygame.init()
+        self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+        self.game = Game(self.screen)
+        self.game.start_new_game()
+
+    def test_event_bus_strict_mode_reraises(self) -> None:
+        """Strict EventBus mode must surface listener errors to tests."""
+        from rpg.events import EventBus
+        bus = EventBus(strict=True)
+
+        def boom(**kwargs):
+            raise RuntimeError("boom")
+
+        bus.subscribe("x", boom)
+        with self.assertRaises(RuntimeError):
+            bus.emit("x")
+
+    def test_event_bus_default_mode_isolates_listener_errors(self) -> None:
+        """Production EventBus must log a listener error and still call the next listener."""
+        from rpg.events import EventBus
+        bus = EventBus()
+        calls = []
+
+        def boom(**kwargs):
+            raise RuntimeError("boom")
+
+        def ok(**kwargs):
+            calls.append(1)
+
+        bus.subscribe("x", boom)
+        bus.subscribe("x", ok)
+        bus.emit("x")
+        self.assertEqual(calls, [1])
+
+    def test_inventory_add_item_is_atomic_on_failure(self) -> None:
+        """A failed add must not partially modify existing stacks or slots."""
+        from rpg.inventory import Inventory
+        inv = Inventory(2)
+        first = create_item("Red Potion", 1, roll_equipment_affixes=False)
+        max_stack = first.max_stack
+        inv.slots[0] = create_item("Red Potion", max_stack - 1)
+        inv.slots[1] = create_item("Red Potion", max_stack)
+
+        before = [(s.name, s.quantity) if s else None for s in inv.slots]
+        self.assertFalse(inv.add_item(create_item("Red Potion", 5)))
+        after = [(s.name, s.quantity) if s else None for s in inv.slots]
+        self.assertEqual(before, after)
+
+    def test_pact_ability_accepts_enemy_list(self) -> None:
+        """Casting a pact ability must not call sprite-group methods on the enemy list."""
+        result = self.game.player.execute_pact_ability()
+        self.assertIsInstance(result, tuple)
+
+    def test_weather_backward_compatible_alias(self) -> None:
+        """Legacy `current_weather` readers must see the real weather state."""
+        self.assertEqual(self.game.weather.current_weather, self.game.weather.state)
+
+
 if __name__ == "__main__":
     unittest.main()

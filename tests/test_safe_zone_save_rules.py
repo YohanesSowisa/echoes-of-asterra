@@ -56,10 +56,10 @@ class TestSafeZoneSaveRules(unittest.TestCase):
         self.game.world_manager.current_map_name = MAP_FOREST
         self.game.enemies.clear()
 
-        # Place enemy far away (500, 500) but aggro is active
+        # Place enemy far away (500, 500) but actively chasing
         self.game.player.pos = pygame.math.Vector2(100, 100)
         slime = Slime((500, 500), [])
-        slime.aggro = True
+        slime.state = "chase"
         self.game.enemies.append(slime)
 
         can_save, reason = self.game.is_save_allowed()

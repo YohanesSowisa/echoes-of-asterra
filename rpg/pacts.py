@@ -655,8 +655,9 @@ class PactManager:
                             try:
                                 inv.remove_item(slot)
                                 return
-                            except Exception:
-                                pass
+                            except Exception as e:
+                                import logging
+                                logging.getLogger("Pacts").debug("Failed to remove pact item %s: %s", s_name, e)
 
         slots = getattr(inv, "slots", inv) if not isinstance(inv, list) else inv
         remaining = qty_to_remove

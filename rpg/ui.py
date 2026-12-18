@@ -96,6 +96,7 @@ class UIManager:
 
         # Modular HUD mode ('full', 'minimal', 'hidden')
         self.hud_mode = "full"
+        self.archery_gauge_speed = 1.8
 
         # Progression / Exploration log selection index
         self.progression_select_idx = 0

@@ -4,14 +4,19 @@ Provides a lightweight publish/subscribe event dispatcher for decoupled communic
 between gameplay systems (WorldState, Factions, NPC Memory, Ecology, Combat, Quests, UI).
 """
 from typing import Dict, List, Callable, Any
+import logging
+
+logger = logging.getLogger("EventBus")
 
 class EventBus:
     """
     Global event dispatcher.
     Systems subscribe callbacks to specific event topics, and emit events without direct coupling.
     """
-    def __init__(self) -> None:
+    def __init__(self, strict: bool = False) -> None:
         self._listeners: Dict[str, List[Callable[..., None]]] = {}
+        # Strict mode re-raises listener errors (useful in tests); production keeps going.
+        self.strict = strict
 
     def subscribe(self, event_type: str, callback: Callable[..., None]) -> None:
         """Subscribes a listener callback to an event topic."""
@@ -31,8 +36,14 @@ class EventBus:
             for callback in list(self._listeners[event_type]):
                 try:
                     callback(**kwargs)
-                except Exception as e:
-                    print(f"EventBus Error on handling '{event_type}': {e}")
+                except Exception:
+                    logger.exception(
+                        "EventBus error handling '%s' in %s",
+                        event_type,
+                        getattr(callback, "__qualname__", callback)
+                    )
+                    if self.strict:
+                        raise
 
     def clear(self) -> None:
         """Clears all event listeners."""

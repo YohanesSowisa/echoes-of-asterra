@@ -226,6 +226,11 @@ class WeatherSystem:
                 alpha = int(5 * (1.0 - (r / rad)))
                 pygame.draw.circle(self.fog_surf, (150, 165, 190, alpha), (cx, cy), r)
 
+    @property
+    def current_weather(self) -> str:
+        """Backward-compatible alias for the current weather state."""
+        return self.state
+
     def change_weather(self, next_state: str) -> None:
         """Sets weather state, clears old particles, and resets intensity transition."""
         self.state = next_state

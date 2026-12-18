@@ -76,7 +76,7 @@ class EmergentQuestGenerator:
         # 3. High Leyline Spore Rot (rot_level >= 60%) -> Emergency Leyline Purification
         quest_id_rot = f"emergent_spore_rot_day_{day}"
         mm = getattr(world_state, "mire_manager", None)
-        rot_level = getattr(mm, "rot_level", 0.0) if mm else getattr(world_state, "mire_rot_level", 0.0)
+        rot_level = getattr(mm, "rot_level", 0.0) if mm else 0.0
         if rot_level >= 60.0 and quest_id_rot not in self.active_emergent_ids:
             new_quest = Quest(
                 quest_id=quest_id_rot,

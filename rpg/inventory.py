@@ -61,30 +61,43 @@ class Inventory:
 
     def add_item(self, item: Item) -> bool:
         """
-        Tries to add an item to the inventory.
-        First attempts to stack with existing items of the same type.
-        Then places in the first empty slot.
-        Returns True if successful, False if inventory is full.
+        Adds an item to the inventory, stacking and splitting across slots.
+        The operation is atomic: on failure the inventory is left unchanged.
+        Returns True on success, False if there is not enough room.
         """
-        # 1. Attempt to stack
-        if item.max_stack > 1:
-            for i, slot in enumerate(self.slots):
-                if slot and slot.name == item.name:
-                    space_available = slot.max_stack - slot.quantity
-                    if space_available > 0:
-                        add_qty = min(space_available, item.quantity)
-                        slot.quantity += add_qty
-                        item.quantity -= add_qty
-                        if item.quantity <= 0:
-                            return True
+        remaining = item.quantity
 
-        # 2. Find empty slots
+        # Capacity check first, so a partial add can never leak into the inventory
+        stack_space = 0
+        for slot in self.slots:
+            if slot and slot.name == item.name:
+                stack_space += max(0, slot.max_stack - slot.quantity)
+        empty_slots = sum(1 for s in self.slots if s is None)
+        if remaining > stack_space + empty_slots * item.max_stack:
+            return False
+
+        # 1. Fill existing stacks
+        for slot in self.slots:
+            if remaining <= 0:
+                break
+            if slot and slot.name == item.name:
+                space = slot.max_stack - slot.quantity
+                if space > 0:
+                    add_qty = min(space, remaining)
+                    slot.quantity += add_qty
+                    remaining -= add_qty
+
+        # 2. Fill empty slots, splitting by max_stack
         for i, slot in enumerate(self.slots):
+            if remaining <= 0:
+                break
             if slot is None:
-                self.slots[i] = item.copy()
-                return True
-                
-        return False
+                new_item = item.copy()
+                new_item.quantity = min(item.max_stack, remaining)
+                self.slots[i] = new_item
+                remaining -= new_item.quantity
+
+        return remaining <= 0
 
     def auto_sort(self) -> None:
         """Sorts inventory items by Type, Rarity tier, and Item Name."""

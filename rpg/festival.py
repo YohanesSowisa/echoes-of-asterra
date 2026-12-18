@@ -270,8 +270,8 @@ class FestivalManager:
                         item_obj = create_item(it.lower().replace(" ", "_"))
                         if item_obj:
                             player.inventory.add_item(item_obj)
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logger.warning("Failed to grant festival reward item %s: %s", it, e)
 
         # Award Title & Mythos
         if title_awarded and title_awarded not in self.champion_titles_awarded:

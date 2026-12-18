@@ -76,6 +76,7 @@ class Game:
         self.living_world.faction_war.game_reference = self
         self.living_world.caravans.game_reference = self
         self.caravans = self.living_world.caravans
+        self.caravan_manager = self.caravans
 
         self.npc_memory = NPCMemoryManager()
         self.npc_memory.register_event_listeners(self.event_bus)
@@ -349,7 +350,7 @@ class Game:
             (allowed: bool, reason: str)
         """
         # 1. Player health / death status check
-        if getattr(self.player, "is_dead", False) or getattr(self.player, "hp", 1) <= 0:
+        if getattr(self.player, "state", "") == "dead" or getattr(self.player, "hp", 1) <= 0:
             return False, "Cannot save game while fallen or defeated!"
 
         current_map = getattr(self.world_manager, "current_map_name", "")
@@ -368,7 +369,7 @@ class Game:
                 continue
 
             # Check if enemy is actively chasing / targeting the player
-            if getattr(enemy, "aggro", False):
+            if getattr(enemy, "state", "") in ("chase", "attack"):
                 return False, f"Cannot save! In combat with {enemy.name}!"
 
             # Check proximity to hostile enemies in wilderness

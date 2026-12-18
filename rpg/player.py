@@ -337,8 +337,8 @@ class Player(BaseSprite):
         """Executes the active Soul Pact signature primordial spell."""
         if not hasattr(self, "game") or not hasattr(self.game, "pact_manager") or not self.game.pact_manager:
             return False, "No pact manager available."
-        enemies = getattr(self.game, "enemies", None)
-        enemy_list = list(enemies.sprites()) if enemies else []
+        enemies = getattr(self.game, "enemies", None) or []
+        enemy_list = list(enemies)
         success, msg = self.game.pact_manager.cast_pact_ability(self, enemy_list)
         if success:
             active_p = self.game.pact_manager.state.active_pact_id

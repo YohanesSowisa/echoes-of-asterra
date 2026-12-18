@@ -263,10 +263,10 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 - [ ] **P3-2** 159 temuan pyflakes (mayoritas unused import). Contoh produksi: `rpg/save.py:14`, `rpg/companion.py:13`, `rpg/festival.py:15`, `rpg/epochs.py:15`. **Status v2.2.10:** `rpg/` + `main.py` bersih (0 temuan); 94 temuan tersisa di `tests/` didefer ke Modul 5.4.
 - [x] **P3-3** Key duplikat di `ITEM_DATABASE`: `"Luminescent Spore"`/`"luminescent_spore"` didefinisikan dua kali dengan rarity/stats berbeda; definisi kedua menimpa yang pertama (`rpg/items.py`).
 - [x] **P3-4** Dua implementasi sorting inventory: `auto_sort` (`rpg/inventory.py:89`) dan `sort_inventory` (`:168`) dengan urutan berbeda.
-- [ ] **P3-5** 59 `except Exception` di `rpg/`; 3 di antaranya `pass` tanpa log (`rpg/pacts.py:658`, `rpg/companion.py:384`, `rpg/festival.py:277`).
-- [ ] **P3-6** `EventBus.emit` menelan exception dan hanya `print` (`rpg/events.py:28-35`) → bug listener tidak terlihat oleh test/telemetry. Tambahkan logging + opsi strict mode untuk test.
-- [ ] **P3-7** `Inventory.add_item` bisa partial-add lalu return False (`rpg/inventory.py:62-87`); caller seperti chest bisa kehilangan sisa stack.
-- [ ] **P3-8** Atribut yang dibaca tapi tidak pernah di-set: `enemies_in_combat`, `current_floor`, `kill_count`, `hazard_tiles`, `is_nemesis`.
+- [x] **P3-5** 59 `except Exception` di `rpg/`; 3 di antaranya `pass` tanpa log (`rpg/pacts.py:658`, `rpg/companion.py:384`, `rpg/festival.py:277`).
+- [x] **P3-6** `EventBus.emit` menelan exception dan hanya `print` (`rpg/events.py:28-35`) → bug listener tidak terlihat oleh test/telemetry. Tambahkan logging + opsi strict mode untuk test.
+- [x] **P3-7** `Inventory.add_item` bisa partial-add lalu return False (`rpg/inventory.py:62-87`); caller seperti chest bisa kehilangan sisa stack.
+- [x] **P3-8** Atribut yang dibaca tapi tidak pernah di-set: `enemies_in_combat`, `current_floor`, `kill_count`, `hazard_tiles`, `is_nemesis`.
 - [x] **P3-9** Helper mati `math_sin` (`rpg/map_loader.py:813`).
 - [ ] **P3-10** Tidak ada konfigurasi lint/format/typecheck/coverage.
 
@@ -450,7 +450,7 @@ Batch 5 dikerjakan satu modul per commit, berurutan dari risiko terendah. Setiap
 | Modul | Isi | Risiko | Status |
 |---|---|---|---|
 | **5.1 Hygiene & Data Integrity** | P3-2 unused imports, P3-3 key duplikat `ITEM_DATABASE`, P3-4 satu implementasi sorting, P3-9 helper mati `math_sin`, P3-23..27 sinkronisasi dokumentasi | Rendah | [x] v2.2.10 |
-| **5.2 Error Handling & EventBus** | P3-5 audit 59 `except Exception` (log, bukan `pass`), P3-6 EventBus logging + strict mode untuk test, P3-7 `Inventory.add_item` atomik, P3-8 atribut `getattr` yang tidak pernah di-set | Sedang | [ ] |
+| **5.2 Error Handling & EventBus** | P3-5 audit 59 `except Exception` (log, bukan `pass`), P3-6 EventBus logging + strict mode untuk test, P3-7 `Inventory.add_item` atomik, P3-8 atribut `getattr` yang tidak pernah di-set | Sedang | [x] v2.2.11 |
 | **5.3 Performance: Render & Particles** | P3-11 cache surface partikel cuaca, P3-12 cache surface sprite world, P3-13 cache fade `DamageNumber`, P3-14 cache font indicator, P3-15 yield saat generation `init_assets`, P3-16 `end_sample` profiling; benchmark sebelum/sesudah | Sedang | [ ] |
 | **5.4 Test Infrastructure & Tooling** | P3-10 konfigurasi lint/format/coverage, P3-19 isolasi test per modul, P3-20 kurangi mock divergence, P3-22 ukur coverage | Sedang | [ ] |
 | **5.5 Pecah `ui.py`** | P3-1 untuk `ui.py` (4153 baris) | Tinggi | [ ] |
