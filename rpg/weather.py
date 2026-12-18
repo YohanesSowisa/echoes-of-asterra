@@ -19,6 +19,11 @@ WEATHER_FOG = "fog"
 WEATHER_LEAVES = "leaves"
 WEATHER_TEMPORAL_RIFT = "temporal_rift"
 
+# Small bounded surface caches for short-lived particles (avoids per-frame allocations)
+_RIPPLE_SURFACE_CACHE: dict = {}
+_FLAKE_SURFACE_CACHE: dict = {}
+_SPARKLE_SURFACE_CACHE: dict = {}
+
 
 class TemporalSparkle:
     """Drifting ethereal violet-cyan chrono sparkle particle."""
@@ -45,9 +50,15 @@ class TemporalSparkle:
         sx, sy = int(screen_pos.x), int(screen_pos.y)
         if 0 <= sx <= SCREEN_WIDTH and 0 <= sy <= SCREEN_HEIGHT:
             alpha = int(220 * (self.timer / self.lifetime))
-            sparkle_surf = pygame.Surface((int(self.size * 2 + 4), int(self.size * 2 + 4)), pygame.SRCALPHA)
-            pygame.draw.circle(sparkle_surf, (*self.color[:3], alpha), (int(self.size + 2), int(self.size + 2)), int(self.size))
-            surface.blit(sparkle_surf, (sx - int(self.size + 2), sy - int(self.size + 2)))
+            alpha = (alpha // 16) * 16
+            sz = int(self.size)
+            cache_key = (sz, self.color[:3], alpha)
+            sparkle_surf = _SPARKLE_SURFACE_CACHE.get(cache_key)
+            if sparkle_surf is None:
+                sparkle_surf = pygame.Surface((sz * 2 + 4, sz * 2 + 4), pygame.SRCALPHA)
+                pygame.draw.circle(sparkle_surf, (*self.color[:3], alpha), (sz + 2, sz + 2), sz)
+                _SPARKLE_SURFACE_CACHE[cache_key] = sparkle_surf
+            surface.blit(sparkle_surf, (sx - sz - 2, sy - sz - 2))
 
 
 class RainStreak:
@@ -59,6 +70,8 @@ class RainStreak:
         self.alpha = alpha
         self.lifetime = 1.2
         self.timer = 1.2
+        self._surface = None
+        self._offset = (0, 0)
 
     def update(self, dt: float) -> bool:
         self.timer -= dt
@@ -67,27 +80,32 @@ class RainStreak:
         self.pos += self.velocity * dt
         return True
 
+    def _build_surface(self) -> None:
+        """Pre-renders the streak once (geometry is constant for this particle)."""
+        dx = (self.velocity.x / 650.0) * self.length
+        dy = (self.velocity.y / 650.0) * self.length
+        min_x = min(0.0, dx) - 2
+        min_y = min(0.0, dy) - 2
+        w = max(4, int(abs(dx) + 4))
+        h = max(4, int(abs(dy) + 4))
+        r_surf = pygame.Surface((w, h), pygame.SRCALPHA)
+        pygame.draw.line(
+            r_surf,
+            (170, 215, 255, self.alpha),
+            (0 - min_x, 0 - min_y),
+            (dx - min_x, dy - min_y),
+            width=2
+        )
+        self._surface = r_surf
+        self._offset = (int(min_x), int(min_y))
+
     def draw(self, surface: pygame.Surface, camera_offset: pygame.math.Vector2) -> None:
         screen_pos = self.pos - camera_offset
         sx, sy = screen_pos.x, screen_pos.y
         if -50 <= sx <= SCREEN_WIDTH + 50 and -50 <= sy <= SCREEN_HEIGHT + 50:
-            end_x = sx + (self.velocity.x / 650.0) * self.length
-            end_y = sy + (self.velocity.y / 650.0) * self.length
-
-            min_x = min(sx, end_x) - 2
-            min_y = min(sy, end_y) - 2
-            w = max(4, int(abs(end_x - sx) + 4))
-            h = max(4, int(abs(end_y - sy) + 4))
-
-            r_surf = pygame.Surface((w, h), pygame.SRCALPHA)
-            pygame.draw.line(
-                r_surf,
-                (170, 215, 255, self.alpha),
-                (sx - min_x, sy - min_y),
-                (end_x - min_x, end_y - min_y),
-                width=2
-            )
-            surface.blit(r_surf, (int(min_x), int(min_y)))
+            if self._surface is None:
+                self._build_surface()
+            surface.blit(self._surface, (int(sx) + self._offset[0], int(sy) + self._offset[1]))
 
 
 class RainRipple:
@@ -109,9 +127,14 @@ class RainRipple:
             ratio = max(0.0, min(1.0, 1.0 - (self.timer / self.lifetime)))
             radius = max(1, int(self.max_radius * ratio))
             alpha = max(0, min(255, int(160 * (1.0 - ratio))))
+            alpha = (alpha // 16) * 16
 
-            r_surf = pygame.Surface((radius * 2 + 4, radius + 4), pygame.SRCALPHA)
-            pygame.draw.ellipse(r_surf, (180, 225, 255, alpha), (2, 2, radius * 2, max(2, radius)), width=1)
+            cache_key = (radius, alpha)
+            r_surf = _RIPPLE_SURFACE_CACHE.get(cache_key)
+            if r_surf is None:
+                r_surf = pygame.Surface((radius * 2 + 4, radius + 4), pygame.SRCALPHA)
+                pygame.draw.ellipse(r_surf, (180, 225, 255, alpha), (2, 2, radius * 2, max(2, radius)), width=1)
+                _RIPPLE_SURFACE_CACHE[cache_key] = r_surf
             surface.blit(r_surf, (int(sx - radius - 2), int(sy - radius // 2 - 2)))
 
 
@@ -144,10 +167,15 @@ class SnowFlakeParticle:
             alpha = int(220 * ratio)
             sz = int(self.size)
             if sz < 1: sz = 1
+            alpha = (alpha // 16) * 16
 
-            s_surf = pygame.Surface((sz * 2 + 6, sz * 2 + 6), pygame.SRCALPHA)
-            pygame.draw.circle(s_surf, (245, 250, 255, alpha), (sz + 3, sz + 3), sz)
-            pygame.draw.circle(s_surf, (180, 220, 255, int(alpha * 0.4)), (sz + 3, sz + 3), sz + 1)
+            cache_key = (sz, alpha)
+            s_surf = _FLAKE_SURFACE_CACHE.get(cache_key)
+            if s_surf is None:
+                s_surf = pygame.Surface((sz * 2 + 6, sz * 2 + 6), pygame.SRCALPHA)
+                pygame.draw.circle(s_surf, (245, 250, 255, alpha), (sz + 3, sz + 3), sz)
+                pygame.draw.circle(s_surf, (180, 220, 255, int(alpha * 0.4)), (sz + 3, sz + 3), sz + 1)
+                _FLAKE_SURFACE_CACHE[cache_key] = s_surf
             surface.blit(s_surf, (int(sx - sz - 3), int(sy - sz - 3)))
 
 
@@ -213,6 +241,8 @@ class WeatherSystem:
 
         # Pre-allocate fog overlay
         self.fog_surf = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
+        self._tint_cache: dict = {}
+        self._fog_cache: dict = {}
         self._build_fog_texture()
 
     def _build_fog_texture(self) -> None:
@@ -380,6 +410,17 @@ class WeatherSystem:
                     color=color
                 ))
 
+    def _get_tint(self, size, color, alpha: int) -> pygame.Surface:
+        """Returns a cached full-screen tint surface (alpha quantized to 8 steps)."""
+        alpha = (max(0, min(255, alpha)) // 8) * 8
+        key = (size, color, alpha)
+        tint = self._tint_cache.get(key)
+        if tint is None:
+            tint = pygame.Surface(size, pygame.SRCALPHA)
+            tint.fill((*color, alpha))
+            self._tint_cache[key] = tint
+        return tint
+
     def draw_weather_overlay(self, surface: pygame.Surface, camera_offset: pygame.math.Vector2 = None) -> None:
         """
         Renders atmospheric sky tinting overlays, rain streaks, splash ripples,
@@ -394,36 +435,21 @@ class WeatherSystem:
         # 1. Atmospheric Sky Tint Overlay (Darkens world during rain, tints snow/autumn/rift)
         if self.state == WEATHER_RAIN:
             # Slate-blue storm sky darkening (Darkens sky/world so raindrops pop)
-            dark_tint = pygame.Surface((sw, sh), pygame.SRCALPHA)
-            alpha = int(95 * self.intensity)
-            dark_tint.fill((15, 22, 40, alpha))
-            surface.blit(dark_tint, (0, 0))
+            surface.blit(self._get_tint((sw, sh), (15, 22, 40), int(95 * self.intensity)), (0, 0))
 
             # Lightning Flash Overlay
             if self.lightning_flash_timer > 0.0:
-                flash_surf = pygame.Surface((sw, sh), pygame.SRCALPHA)
-                f_alpha = int(180 * self.intensity)
-                flash_surf.fill((230, 245, 255, f_alpha))
-                surface.blit(flash_surf, (0, 0))
+                surface.blit(self._get_tint((sw, sh), (230, 245, 255), int(180 * self.intensity)), (0, 0))
 
         elif self.state == WEATHER_SNOW:
             # Cold cyan-white winter tint
-            snow_tint = pygame.Surface((sw, sh), pygame.SRCALPHA)
-            alpha = int(45 * self.intensity)
-            snow_tint.fill((170, 210, 245, alpha))
-            surface.blit(snow_tint, (0, 0))
+            surface.blit(self._get_tint((sw, sh), (170, 210, 245), int(45 * self.intensity)), (0, 0))
         elif self.state == WEATHER_LEAVES:
             # Warm golden autumn tint
-            leaf_tint = pygame.Surface((sw, sh), pygame.SRCALPHA)
-            alpha = int(25 * self.intensity)
-            leaf_tint.fill((230, 140, 40, alpha))
-            surface.blit(leaf_tint, (0, 0))
+            surface.blit(self._get_tint((sw, sh), (230, 140, 40), int(25 * self.intensity)), (0, 0))
         elif self.state == WEATHER_TEMPORAL_RIFT:
             # Ethereal inverted violet chromatic tint
-            rift_tint = pygame.Surface((sw, sh), pygame.SRCALPHA)
-            alpha = int(60 * self.intensity)
-            rift_tint.fill((180, 140, 255, alpha))
-            surface.blit(rift_tint, (0, 0))
+            surface.blit(self._get_tint((sw, sh), (180, 140, 255), int(60 * self.intensity)), (0, 0))
 
         # 2. Render weather particles (Rain Streaks, Ripples, Snowflakes, Leaves)
         for p in self.weather_particles:
@@ -431,8 +457,12 @@ class WeatherSystem:
 
         # 3. Render Drifting Volumetric Fog Overlay
         if self.state == WEATHER_FOG and self.intensity > 0:
-            temp_overlay = self.fog_surf.copy()
-            temp_overlay.fill((255, 255, 255, int(185 * self.intensity)), special_flags=pygame.BLEND_RGBA_MULT)
+            fog_alpha = (int(185 * self.intensity) // 8) * 8
+            temp_overlay = self._fog_cache.get(fog_alpha)
+            if temp_overlay is None:
+                temp_overlay = self.fog_surf.copy()
+                temp_overlay.fill((255, 255, 255, fog_alpha), special_flags=pygame.BLEND_RGBA_MULT)
+                self._fog_cache[fog_alpha] = temp_overlay
             dx = int(self.fog_drift_x)
             surface.blit(temp_overlay, (dx - sw, 0))
             surface.blit(temp_overlay, (dx, 0))

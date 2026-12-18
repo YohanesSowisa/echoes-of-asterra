@@ -274,12 +274,12 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 
 Benchmark headless (Update+Draw, 180 frame): Village 2.62 ms, Forest 2.29 ms, Dungeon 2.16 ms, Rain 3.07 ms, Fog 3.30 ms. Desktop aman, tetapi pemborosan berikut berdampak besar di WASM:
 
-- [ ] **P3-11** Partikel cuaca mengalokasikan `pygame.Surface` baru setiap frame per partikel (`rpg/weather.py:48`, `:82`, `:113`, `:148`); overlay fog di-copy tiap frame (`:428`). Pre-render/cache.
-- [ ] **P3-12** Sprite world membangun ulang seluruh permukaan setiap frame di `update()`: obelisk (`rpg/world.py:131-133`), altar (`:313-314`), leyline (`:485-486`), herb (`:590-591`). Cache berdasarkan state.
-- [ ] **P3-13** `DamageNumber` meng-copy surface setiap frame untuk fade (`rpg/combat.py:68-70`); cache per alpha bucket.
-- [ ] **P3-14** Font dibuat per frame di indicator (`rpg/world.py:217`, `:378`; `rpg/npc.py:244`, `:258`).
-- [ ] **P3-15** `init_assets()` hanya yield di jalur load cache; fase generation blocking penuh (`rpg/animation.py:94-154`). Tambahkan `await asyncio.sleep(0)` di loop generation.
-- [ ] **P3-16** Profiling bocor: `Game.update` return lebih awal tanpa `end_sample("update")` pada hit-stop (`rpg/game.py:1115-1116`) dan dialogue (`:1140-1146`).
+- [x] **P3-11** Partikel cuaca mengalokasikan `pygame.Surface` baru setiap frame per partikel (`rpg/weather.py:48`, `:82`, `:113`, `:148`); overlay fog di-copy tiap frame (`:428`). Pre-render/cache.
+- [x] **P3-12** Sprite world membangun ulang seluruh permukaan setiap frame di `update()`: obelisk (`rpg/world.py:131-133`), altar (`:313-314`), leyline (`:485-486`), herb (`:590-591`). Cache berdasarkan state.
+- [x] **P3-13** `DamageNumber` meng-copy surface setiap frame untuk fade (`rpg/combat.py:68-70`); cache per alpha bucket.
+- [x] **P3-14** Font dibuat per frame di indicator (`rpg/world.py:217`, `:378`; `rpg/npc.py:244`, `:258`).
+- [x] **P3-15** `init_assets()` hanya yield di jalur load cache; fase generation blocking penuh (`rpg/animation.py:94-154`). Tambahkan `await asyncio.sleep(0)` di loop generation.
+- [x] **P3-16** Profiling bocor: `Game.update` return lebih awal tanpa `end_sample("update")` pada hit-stop (`rpg/game.py:1115-1116`) dan dialogue (`:1140-1146`).
 - [ ] **P3-17** Enemy list tidak dipangkas (lihat P1-6) → loop per frame membesar seiring sesi.
 
 ### 5.3 Tests & CI
@@ -451,7 +451,7 @@ Batch 5 dikerjakan satu modul per commit, berurutan dari risiko terendah. Setiap
 |---|---|---|---|
 | **5.1 Hygiene & Data Integrity** | P3-2 unused imports, P3-3 key duplikat `ITEM_DATABASE`, P3-4 satu implementasi sorting, P3-9 helper mati `math_sin`, P3-23..27 sinkronisasi dokumentasi | Rendah | [x] v2.2.10 |
 | **5.2 Error Handling & EventBus** | P3-5 audit 59 `except Exception` (log, bukan `pass`), P3-6 EventBus logging + strict mode untuk test, P3-7 `Inventory.add_item` atomik, P3-8 atribut `getattr` yang tidak pernah di-set | Sedang | [x] v2.2.11 |
-| **5.3 Performance: Render & Particles** | P3-11 cache surface partikel cuaca, P3-12 cache surface sprite world, P3-13 cache fade `DamageNumber`, P3-14 cache font indicator, P3-15 yield saat generation `init_assets`, P3-16 `end_sample` profiling; benchmark sebelum/sesudah | Sedang | [ ] |
+| **5.3 Performance: Render & Particles** | P3-11 cache surface partikel cuaca, P3-12 cache surface sprite world, P3-13 cache fade `DamageNumber`, P3-14 cache font indicator, P3-15 yield saat generation `init_assets`, P3-16 `end_sample` profiling; benchmark sebelum/sesudah | Sedang | [x] v2.2.12 |
 | **5.4 Test Infrastructure & Tooling** | P3-10 konfigurasi lint/format/coverage, P3-19 isolasi test per modul, P3-20 kurangi mock divergence, P3-22 ukur coverage | Sedang | [ ] |
 | **5.5 Pecah `ui.py`** | P3-1 untuk `ui.py` (4153 baris) | Tinggi | [ ] |
 | **5.6 Pecah `world.py`** | P3-1 untuk `world.py` (1487 baris) | Tinggi | [ ] |

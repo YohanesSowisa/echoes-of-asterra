@@ -35,6 +35,7 @@ class DamageNumber(BaseSprite):
         self.timer = self.lifetime
         self.velocity = pygame.math.Vector2(random.uniform(-30, 30), -80)  # Float up and slightly random horizontal
         self.clean_image = pygame.Surface((10, 10), pygame.SRCALPHA)
+        self._alpha_bucket = -1
         
         self.render_image()
 
@@ -62,12 +63,14 @@ class DamageNumber(BaseSprite):
         self.pos += self.velocity * dt
         self.rect.center = (int(self.pos.x), int(self.pos.y))
         
-        # Fade out
+        # Fade out (re-render only when the quantized alpha bucket changes)
         self.alpha = max(0, min(255, int((self.timer / self.lifetime) * 255)))
-        # Apply alpha to clean original image copy
-        temp_image = self.clean_image.copy()
-        temp_image.fill((255, 255, 255, self.alpha), special_flags=pygame.BLEND_RGBA_MULT)
-        self.image = temp_image
+        bucket = self.alpha // 16
+        if bucket != self._alpha_bucket:
+            self._alpha_bucket = bucket
+            temp_image = self.clean_image.copy()
+            temp_image.fill((255, 255, 255, self.alpha), special_flags=pygame.BLEND_RGBA_MULT)
+            self.image = temp_image
 
 class CombatSystem:
     """

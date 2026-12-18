@@ -915,5 +915,61 @@ class TestModule52Regressions(unittest.TestCase):
         self.assertEqual(self.game.weather.current_weather, self.game.weather.state)
 
 
+class TestModule53Regressions(unittest.TestCase):
+    """Regression coverage for cached particle surfaces, alpha buckets, fonts and profiling."""
+
+    def setUp(self) -> None:
+        pygame.init()
+        self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+
+    def test_rain_streak_surface_is_reused(self) -> None:
+        """Rain streaks must pre-render once instead of allocating a surface per frame."""
+        from rpg.weather import RainStreak
+        streak = RainStreak(pygame.math.Vector2(100, 100), pygame.math.Vector2(-120, 650), 20.0, 180)
+        target = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
+        streak.draw(target, pygame.math.Vector2(0, 0))
+        first = streak._surface
+        streak.draw(target, pygame.math.Vector2(0, 0))
+        self.assertIs(streak._surface, first)
+
+    def test_damage_number_alpha_bucket_reuses_image(self) -> None:
+        """Damage numbers should only re-render when the alpha bucket changes."""
+        from rpg.combat import DamageNumber
+        from rpg.sprite import YSortedGroup
+        group = YSortedGroup()
+        number = DamageNumber((100, 100), "12", (255, 255, 255), [group])
+        number.timer = 0.60
+        number.update(0.001)
+        first = number.image
+        number.update(0.001)
+        self.assertIs(number.image, first)
+
+    def test_font_cache_returns_same_object(self) -> None:
+        """Repeated font lookups must return the cached instance."""
+        from rpg.fonts import get_font
+        self.assertIs(get_font(16), get_font(16))
+
+    def test_world_sprite_surface_rebuild_is_throttled(self) -> None:
+        """Animated world sprites must not rebuild their surface every frame."""
+        from unittest.mock import MagicMock
+        from rpg.world import WaypointObelisk
+        sprite = WaypointObelisk((100, 100), "village", True, [])
+        sprite._build_surface = MagicMock()
+        with patch("rpg.world._ANIMATED_SURFACE_INTERVAL_MS", 10000):
+            sprite.update(0.016)
+            sprite.update(0.016)
+        self.assertEqual(sprite._build_surface.call_count, 1)
+
+    def test_profiling_samples_close_on_dialogue_return(self) -> None:
+        """Early returns in Game.update must still close the profiling sample."""
+        game = Game(self.screen)
+        game.start_new_game()
+        game.services.profiling.enabled = True
+        from rpg.constants import STATE_DIALOGUE
+        game.game_state = STATE_DIALOGUE
+        game.update()
+        self.assertNotIn("update", game.services.profiling._start_times)
+
+
 if __name__ == "__main__":
     unittest.main()

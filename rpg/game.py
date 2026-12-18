@@ -1157,6 +1157,7 @@ class Game:
 
         # Hit-Stop freeze frames (suspends movement updating)
         if self.effects_manager.hit_stop_timer > 0:
+            self.services.profiling.end_sample("update")
             return
 
         # Update NPCs, Waypoints, Pact Altars, and Mire Herbs range indicators
@@ -1187,6 +1188,7 @@ class Game:
             self.player.velocity.x = 0
             self.player.velocity.y = 0
             self.player.animate(self.dt)
+            self.services.profiling.end_sample("update")
             return
 
         # 2. Update player casting

@@ -121,10 +121,13 @@ async def init_assets() -> None:
                 await asyncio.sleep(0)
     else:
         _generate_tiles()
-        for k in tile_keys:
+        await asyncio.sleep(0)
+        for i, k in enumerate(tile_keys):
             if k in tile_assets:
                 path = os.path.join(ASSETS_DIR, "tiles", f"{k}.png")
                 pygame.image.save(tile_assets[k], path)
+            if i % 5 == 0:
+                await asyncio.sleep(0)
 
     # 2. Load or Generate Items
     item_keys = [
@@ -148,10 +151,13 @@ async def init_assets() -> None:
                 await asyncio.sleep(0)
     else:
         _generate_items()
-        for k in item_keys:
+        await asyncio.sleep(0)
+        for i, k in enumerate(item_keys):
             if k in item_assets:
                 path = os.path.join(ASSETS_DIR, "ui", f"item_{k}.png")
                 pygame.image.save(item_assets[k], path)
+            if i % 5 == 0:
+                await asyncio.sleep(0)
 
     # 3. Load or Generate Projectiles
     proj_keys = ["fireball", "ice_spike", "dark_bolt"]
@@ -170,11 +176,13 @@ async def init_assets() -> None:
                 projectile_assets[k].append(pygame.image.load(path).convert_alpha())
     else:
         _generate_projectiles()
+        await asyncio.sleep(0)
         for k in proj_keys:
             if k in projectile_assets:
                 for f, surf in enumerate(projectile_assets[k]):
                     path = os.path.join(ASSETS_DIR, "sprites", f"proj_{k}_{f}.png")
                     pygame.image.save(surf, path)
+                await asyncio.sleep(0)
 
     # 4. Load or Generate Entities
     required_entities = [
@@ -210,12 +218,17 @@ async def init_assets() -> None:
     else:
         entity_assets.clear()
         _generate_entities()
+        await asyncio.sleep(0)
+        saved_count = 0
         for entity, states in entity_assets.items():
             for state, directions in states.items():
                 for direction, frames in directions.items():
                     for f, surf in enumerate(frames):
                         path = os.path.join(ASSETS_DIR, "sprites", f"{entity}_{state}_{direction}_{f}.png")
                         pygame.image.save(surf, path)
+                        saved_count += 1
+                        if saved_count % 20 == 0:
+                            await asyncio.sleep(0)
 
 def _create_outline(surface: pygame.Surface, color: Tuple[int, int, int] = COLOR_BLACK) -> pygame.Surface:
     """Draws a 1-pixel thick outline around a surface's non-transparent pixels."""

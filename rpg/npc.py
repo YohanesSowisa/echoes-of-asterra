@@ -15,6 +15,7 @@ from rpg.constants import (
     STATE_DIALOGUE, STATE_SHOP, STATE_PAUSED
 )
 from rpg.dialogue import DialogueNode, DialogueChoice
+from rpg.fonts import get_font
 
 class NPC(BaseSprite):
     """
@@ -257,7 +258,7 @@ class NPC(BaseSprite):
             pygame.draw.rect(surface, (255, 200, 0), bg_rect, border_radius=10)
             pygame.draw.rect(surface, (40, 30, 0), bg_rect, 1, border_radius=10)
             try:
-                font = pygame.font.Font("assets/fonts/game_font.ttf", 14)
+                font = get_font(14, "assets/fonts/game_font.ttf")
             except Exception as e:
                 import logging
                 logging.getLogger("NPC").warning("TTF font load failed, using SysFont fallback: %s", e)
@@ -271,7 +272,7 @@ class NPC(BaseSprite):
             
         # Interaction prompt [F]
         try:
-            font = pygame.font.Font("assets/fonts/game_font.ttf", 12)
+            font = get_font(12, "assets/fonts/game_font.ttf")
         except Exception as e:
             import logging
             logging.getLogger("NPC").warning("TTF font load failed, using SysFont fallback: %s", e)

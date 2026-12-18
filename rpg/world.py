@@ -11,6 +11,18 @@ from rpg.map_loader import MapGenerator
 from rpg.combat import DamageNumber
 
 from rpg.sprite import BaseSprite
+from rpg.fonts import get_font
+
+_ANIMATED_SURFACE_INTERVAL_MS = 66
+
+
+def _should_rebuild_surface(sprite: Any) -> bool:
+    """Throttles animated procedural surface rebuilds to roughly 15 FPS."""
+    now = pygame.time.get_ticks()
+    if now - getattr(sprite, "_last_surface_build", -9999) >= _ANIMATED_SURFACE_INTERVAL_MS:
+        sprite._last_surface_build = now
+        return True
+    return False
 
 class ChestSprite(BaseSprite):
     """
@@ -133,8 +145,9 @@ class WaypointObelisk(BaseSprite):
         return self.show_indicator
 
     def update(self, dt: float) -> None:
-        """Animates floating crystal bobbing motion."""
-        self._build_surface()
+        """Animates floating crystal bobbing motion (throttled to ~15 FPS)."""
+        if _should_rebuild_surface(self):
+            self._build_surface()
 
     def _build_surface(self) -> None:
         """Renders a high-quality ornate crystal obelisk sprite procedurally."""
@@ -225,7 +238,7 @@ class WaypointObelisk(BaseSprite):
         offset_pos = self.pos - camera_offset
         cx, cy = int(offset_pos.x), int(offset_pos.y) - 28
 
-        font = pygame.font.Font(None, 16)
+        font = get_font(16)
         txt = "[F] Activate Waypoint" if not self.activated else "[F] Fast Travel"
         text_surf = font.render(txt, True, (240, 255, 255))
         w, h = text_surf.get_width() + 12, text_surf.get_height() + 6
@@ -322,7 +335,8 @@ class PactAltarSprite(BaseSprite):
         return self.show_indicator
 
     def update(self, dt: float) -> None:
-        self._build_surface()
+        if _should_rebuild_surface(self):
+            self._build_surface()
 
     def interact(self, player: Any) -> None:
         if not hasattr(player, "game") or not hasattr(player.game, "pact_manager"):
@@ -386,7 +400,7 @@ class PactAltarSprite(BaseSprite):
         offset_pos = self.pos - camera_offset
         cx, cy = int(offset_pos.x), int(offset_pos.y) - 28
 
-        font = pygame.font.Font(None, 16)
+        font = get_font(16)
         if self.pact_id == "sanctuary":
             txt = "[F] Purification Ritual"
         elif self.pact_id == "void":
@@ -494,7 +508,8 @@ class LeylineSprite(BaseSprite):
         return self.show_indicator
 
     def update(self, dt: float) -> None:
-        self._build_surface()
+        if _should_rebuild_surface(self):
+            self._build_surface()
 
     def _build_surface(self) -> None:
         self.image.fill((0, 0, 0, 0))
@@ -599,7 +614,8 @@ class MireHerbSprite(BaseSprite):
         return self.show_indicator
 
     def update(self, dt: float) -> None:
-        self._build_surface()
+        if _should_rebuild_surface(self):
+            self._build_surface()
 
     def _build_surface(self) -> None:
         self.image.fill((0, 0, 0, 0))
@@ -701,7 +717,7 @@ class SporeNestSprite(BaseSprite):
         offset_pos = self.pos - camera_offset
         cx, cy = int(offset_pos.x), int(offset_pos.y) - 26
 
-        font = pygame.font.Font(None, 16)
+        font = get_font(16)
         txt = "[F] Cleanse Spore Nest"
         text_surf = font.render(txt, True, (220, 255, 220))
         w, h = text_surf.get_width() + 12, text_surf.get_height() + 6
