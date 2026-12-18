@@ -510,7 +510,8 @@ class TestBatch2Regressions(unittest.TestCase):
                 self.assertTrue(SaveSystem.load_game(self.game.player, self.game.quest_manager, self.game.world_manager, slot=98))
 
     def test_new_game_resets_run_state(self) -> None:
-        """A new adventure must not inherit day, waypoints, hotbar, cooldowns or stats."""
+        """A new adventure must not inherit day, waypoints, hotbar, cooldowns or stats,
+        while global systems (achievements, bestiary, Mythos) stay intact."""
         g = self.game
         g.living_world.scheduler.day = 7
         g.world_manager.activated_waypoints.add("forest")
@@ -518,6 +519,9 @@ class TestBatch2Regressions(unittest.TestCase):
         g.player.potion_cooldown_timer = 2.5
         g.player.level = 9
         g.player.base_max_hp = 500
+        g.achievement_manager.achievements["first_blood"].unlocked = True
+        g.bestiary_manager.entries["slime"].kills = 7
+        mythos_records = list(g.mythos_manager.records)
 
         g.start_new_game()
 
@@ -527,6 +531,19 @@ class TestBatch2Regressions(unittest.TestCase):
         self.assertEqual(g.player.potion_cooldown_timer, 0.0)
         self.assertEqual(g.player.level, 1)
         self.assertEqual(g.player.base_max_hp, 100)
+        self.assertTrue(g.achievement_manager.achievements["first_blood"].unlocked)
+        self.assertEqual(g.bestiary_manager.entries["slime"].kills, 7)
+        self.assertEqual(g.mythos_manager.records, mythos_records)
+
+    def test_load_resets_managers_missing_from_payload(self) -> None:
+        """Applying a payload with empty manager data must clear stale in-memory state."""
+        g = self.game
+        payload = SaveSystem.build_save_payload(g.player, g.quest_manager, g.world_manager)
+        payload["outposts"] = {}
+        g.outpost_manager.outposts["stale_key"] = object()
+
+        self.assertTrue(SaveSystem.apply_save_payload(payload, g.player, g.quest_manager, g.world_manager))
+        self.assertNotIn("stale_key", g.outpost_manager.outposts)
 
     def test_save_load_restores_position_and_xp_needed(self) -> None:
         """Loading must restore the exact position and XP requirement, not the map spawn."""

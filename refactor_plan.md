@@ -429,17 +429,17 @@ Daftar: dungeon hazards, contested chest Valen, alliance quests, `npc_attacked`,
 
 ## 8. Definition of Done
 
-- [ ] Semua P0 dan P1 ditutup dengan test regresi baru.
-- [ ] Smoke test `load_map` semua map + `update()` + `draw()` ada di suite.
-- [ ] Full test suite lulus dengan perintah standar (tanpa bootstrap manual) atau CI menjalankan bootstrap resmi.
-- [ ] Save/load roundtrip memulihkan posisi, XP, dan seluruh manager.
-- [ ] Chrono snapshot/rewind **B'** lulus round-trip payload test dan tidak merusak state global.
-- [ ] New Game bersih dari state run sebelumnya, tetapi achievements/bestiary/Mythos global tetap utuh.
-- [ ] Bestiary dan achievements dimuat saat startup dari sumber globalnya.
-- [ ] Penalti kematian (gold & XP) permanen dan konsisten antara docstring, UI, dan implementasi.
-- [ ] Tidak ada toast yang hilang karena dua NotificationManager.
-- [ ] Target desktop terverifikasi dengan `python main.py`; backlog WASM dicatat terpisah.
-- [ ] Setiap batch memperbarui `GAME_VERSION`, `update_logs.md`, `README.md`, dan `handover.md` sesuai protokol rilis di `AGENTS.md`.
+- [x] Semua P0 dan P1 ditutup dengan test regresi baru.
+- [x] Smoke test `load_map` semua map + `update()` + `draw()` ada di suite.
+- [x] Full test suite lulus dengan perintah standar (tanpa bootstrap manual) atau CI menjalankan bootstrap resmi.
+- [x] Save/load roundtrip memulihkan posisi, XP, dan seluruh manager.
+- [x] Chrono snapshot/rewind **B'** lulus round-trip payload test dan tidak merusak state global.
+- [x] New Game bersih dari state run sebelumnya, tetapi achievements/bestiary/Mythos global tetap utuh.
+- [x] Bestiary dan achievements dimuat saat startup dari sumber globalnya.
+- [x] Penalti kematian (gold & XP) permanen dan konsisten antara docstring, UI, dan implementasi.
+- [x] Tidak ada toast yang hilang karena dua NotificationManager.
+- [x] Target desktop terverifikasi dengan `python main.py`; backlog WASM dicatat terpisah.
+- [x] Setiap batch memperbarui `GAME_VERSION`, `update_logs.md`, `README.md`, dan `handover.md` sesuai protokol rilis di `AGENTS.md`.
 
 ---
 
@@ -459,3 +459,17 @@ Batch 5 dikerjakan satu modul per commit, berurutan dari risiko terendah. Setiap
 | **5.8 Pecah `game.py`** | P3-1 untuk `game.py` (1414 baris) | Tinggi | [x] v2.2.17 |
 
 **Entry criteria Modul 5.1:** `pyflakes rpg main.py` = 55 temuan; `sort_inventory` tanpa pemakai; `math_sin` terdefinisi 3x dan hanya dipakai di `ai.py`; key `Luminescent Spore` didefinisikan 2x.
+
+---
+
+## 10. Backlog Verifikasi WASM (Belum Bisa Diverifikasi Headless)
+
+Target utama tetap desktop (`python main.py`, terverifikasi boot dan exit bersih). Item berikut sudah diimplementasikan tetapi wajib diuji manual di browser pada sesi WASM berikutnya:
+
+1. Build: `python -m pygbag --disable-sound-format-error .`, buka `http://localhost:8000/`.
+2. Persistensi localStorage setelah reload: save slot, achievements, bestiary, Mythos history, dan settings.
+3. Toggle fullscreen tanpa `pygame.SCALED`.
+4. Pelaporan gagal save saat localStorage penuh atau private mode.
+5. First-run asset generation tidak membekukan halaman (yield di `init_assets`).
+6. Regenerasi cache map di virtual filesystem.
+7. Input mouse/keyboard dan audio di canvas browser.
