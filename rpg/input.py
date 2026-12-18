@@ -7,7 +7,7 @@ from typing import Dict
 from rpg.settings import (
     KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_RUN, KEY_ROLL,
     KEY_ATTACK, KEY_BLOCK, KEY_INTERACT, KEY_INVENTORY, KEY_CHARACTER,
-    KEY_QUEST, KEY_CRAFTING, KEY_ESCAPE, KEY_SAVE, KEY_LOAD, KEY_MINIMAP,
+    KEY_QUEST, KEY_CRAFTING, KEY_ESCAPE, KEY_MINIMAP,
     KEY_SKILL_1, KEY_SKILL_2, KEY_SKILL_3, KEY_SKILL_4
 )
 
@@ -39,8 +39,6 @@ class InputHandler:
             "quest": False,
             "crafting": False,
             "escape": False,
-            "save": False,
-            "load": False,
             "minimap": False,
             "skill_1": False,
             "skill_2": False,
@@ -83,8 +81,6 @@ class InputHandler:
                 elif event.key == KEY_QUEST: self.actions["quest"] = True
                 elif event.key == KEY_CRAFTING: self.actions["crafting"] = True
                 elif event.key == KEY_ESCAPE: self.actions["escape"] = True
-                elif event.key == KEY_SAVE: self.actions["save"] = True
-                elif event.key == KEY_LOAD: self.actions["load"] = True
                 elif event.key == KEY_MINIMAP: self.actions["minimap"] = True
                 elif event.key == KEY_SKILL_1: self.actions["skill_1"] = True
                 elif event.key == KEY_SKILL_2: self.actions["skill_2"] = True

@@ -38,6 +38,7 @@ class Player(BaseSprite):
         self.xp = 0
         self.xp_needed = 180
         self.gold = 10
+        self.kill_count = 0
         self.stamina_regen_rate = 14.0
         self.potion_cooldown_timer = 0.0
 
@@ -104,6 +105,8 @@ class Player(BaseSprite):
         self.waterstrider_timer: float = 0.0
         self.cleansing_draught_timer: float = 0.0
         self.leyline_surge_timer: float = 0.0
+        self.slow_timer: float = 0.0
+        self.slow_multiplier: float = 0.5
 
         # --- PARRY & PERFECT DODGE SYSTEM ---
         self.parry_window_timer = 0.0
@@ -153,7 +156,10 @@ class Player(BaseSprite):
         self.xp = 0
         self.xp_needed = 180
         self.gold = 10
+        self.kill_count = 0
         self.potion_cooldown_timer = 0.0
+        self.slow_timer = 0.0
+        self.slow_multiplier = 0.5
 
         self.is_channeling_recall = False
         self.recall_channel_timer = 0.0
@@ -229,6 +235,10 @@ class Player(BaseSprite):
         """Gives the player temporary damage invincibility frames."""
         self.i_frames_timer = duration_ms / 1000.0
         self.is_invincible = True
+
+    def apply_slow_effect(self, duration: float) -> None:
+        """Applies a movement slow debuff (e.g. from ice hazards)."""
+        self.slow_timer = max(self.slow_timer, duration)
 
     def gain_xp(self, amount: int) -> None:
         """Gains experience points and handles level ups."""
@@ -672,6 +682,9 @@ class Player(BaseSprite):
             if hasattr(self, "game") and self.game and hasattr(self.game, "weather"):
                 curr_speed *= self.game.weather.get_combat_modifiers().get("speed_mult", 1.0)
 
+            if self.slow_timer > 0:
+                curr_speed *= self.slow_multiplier
+
             # Check current tile underfoot (Pillar #4 Epochs)
             current_tile = ""
             if hasattr(self, "game") and self.game and hasattr(self.game, "world_manager"):
@@ -774,6 +787,9 @@ class Player(BaseSprite):
 
         if self.potion_cooldown_timer > 0:
             self.potion_cooldown_timer -= dt
+
+        if self.slow_timer > 0:
+            self.slow_timer = max(0.0, self.slow_timer - dt)
 
         # Recall Channeling update
         if self.is_channeling_recall:

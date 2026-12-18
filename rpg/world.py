@@ -17,11 +17,12 @@ class ChestSprite(BaseSprite):
     Interactable chest representation containing item loot stacks.
     Supports Y-sorting depth and solid physical ground collisions.
     """
-    def __init__(self, pos: Tuple[int, int], loot: List[Tuple[str, int]], is_open: bool, groups: List[pygame.sprite.Group]) -> None:
+    def __init__(self, pos: Tuple[int, int], loot: List[Tuple[str, int]], is_open: bool, groups: List[pygame.sprite.Group], contested_by: str = None) -> None:
         super().__init__((float(pos[0] + TILE_SIZE / 2), float(pos[1] + TILE_SIZE / 2)), groups, layer=1)
         self.grid_pos = pos
         self.loot = loot
         self.is_open = is_open
+        self.contested_by = contested_by
 
 
         # Load procedural frame textures
@@ -77,6 +78,9 @@ class ChestSprite(BaseSprite):
             if item_obj:
                 player.inventory.add_item(item_obj)
                 DamageNumber(player.rect.center, f"+ {item_name} x{qty}", (60, 200, 80), [player.game.ui_sprites], size=16)
+
+        if self.contested_by:
+            DamageNumber(player.rect.center, f"{self.contested_by} was here first...", (220, 180, 80), [player.game.ui_sprites], size=16)
 
         # Flag as open
         self.is_open = True
@@ -196,15 +200,22 @@ class WaypointObelisk(BaseSprite):
             pygame.draw.circle(self.image, (120, 220, 255), (int(sx2), int(sy2)), 1)
 
     def interact(self, player: Any) -> None:
-        """Player presses E near obelisk — activates the waypoint."""
+        """Player presses F near obelisk — activates the waypoint or opens fast travel."""
         if not self.activated:
             self.activated = True
             self._build_surface()
             if self.game:
                 self.game.world_manager.activate_waypoint(self.region_id, self.game)
         else:
-            DamageNumber(player.rect.center, f"{self.region_id.title()} Waypoint Active!",
-                         (120, 220, 255), [self.game.ui_sprites], size=16)
+            destinations = [
+                region_id for region_id in self.game.world_manager.activated_waypoints
+                if region_id != self.game.world_manager.current_map_name and region_id in WAYPOINT_POSITIONS
+            ]
+            if destinations and hasattr(self.game, "open_fast_travel_menu"):
+                self.game.open_fast_travel_menu(sorted(destinations))
+            else:
+                DamageNumber(player.rect.center, "No other waypoints activated yet!",
+                             (120, 220, 255), [self.game.ui_sprites], size=16)
 
     def draw_indicator(self, surface: pygame.Surface, camera_offset: pygame.math.Vector2) -> None:
         """Renders floating interactive badge above obelisk when player is nearby."""
@@ -215,7 +226,7 @@ class WaypointObelisk(BaseSprite):
         cx, cy = int(offset_pos.x), int(offset_pos.y) - 28
 
         font = pygame.font.Font(None, 16)
-        txt = "[E] Activate Waypoint" if not self.activated else "[E] Fast Travel"
+        txt = "[F] Activate Waypoint" if not self.activated else "[F] Fast Travel"
         text_surf = font.render(txt, True, (240, 255, 255))
         w, h = text_surf.get_width() + 12, text_surf.get_height() + 6
 
@@ -1133,9 +1144,28 @@ class WorldManager:
             c_pos = tuple(chest_info["pos"])
             is_open = c_pos in opened_tuples
 
-            chest = ChestSprite(c_pos, chest_info["loot"], is_open, [game.visible_sprites, game.chests])
+            chest = ChestSprite(c_pos, chest_info["loot"], is_open, [game.visible_sprites, game.chests], contested_by=chest_info.get("contested_by"))
             # Save actual map data key referencing
             chest.grid_pos = c_pos
+
+        # 6b. Spawns Environmental Hazard Tiles (procedural dungeons)
+        if not hasattr(game, "hazard_tiles"):
+            game.hazard_tiles = pygame.sprite.Group()
+        else:
+            game.hazard_tiles.empty()
+
+        from rpg.hazards import HazardTile
+        for haz in self.current_map_data.get("hazards", []):
+            hz = HazardTile(
+                haz["pos"],
+                [game.visible_sprites, game.hazard_tiles],
+                hazard_type=haz.get("type", "spike_trap"),
+                damage=haz.get("damage", 15),
+                cooldown=haz.get("cooldown", 3.0),
+                status_element=haz.get("element", ""),
+                status_duration=haz.get("duration", 0.0),
+            )
+            hz.game = game
 
         # 7. Spawns Enemies
         from rpg.enemy import Slime, Wolf, Skeleton, Mage, Goblin, Knight

@@ -53,6 +53,7 @@ class EconomyManager:
             "goods": ResourceStock("Trade Commodities", current_stock=50.0, max_capacity=100.0, daily_production=5.0, daily_consumption=5.0, base_price=50.0)
         }
         self.trade_disruption: float = 0.0  # 0.0 to 1.0 (higher = bandit activity blocking supply)
+        self.director_price_multiplier: float = 1.0  # Temporary AI Director intervention scalar
 
     def register_event_listeners(self, event_bus: EventBus) -> None:
         """Subscribes to EventBus for economic impact triggers."""
@@ -70,6 +71,9 @@ class EconomyManager:
 
         # Decay trade disruption slightly
         self.trade_disruption = max(0.0, self.trade_disruption - 0.1)
+
+        # Director price interventions fade back toward the baseline
+        self.director_price_multiplier += (1.0 - self.director_price_multiplier) * 0.25
 
     def _on_caravan_arrived(self, cargo_type: str = "goods", amount: float = 25.0, **kwargs) -> None:
         """Caravan successfully delivers cargo -> boosts stock and reduces price."""
@@ -98,14 +102,13 @@ class EconomyManager:
             base_mult = res.price_multiplier * (1.0 + self.trade_disruption * 0.2)
 
         # Check Monopoly hoarding price surges
+        hoard_mult = 1.0
         if monopoly_manager and hasattr(monopoly_manager, "get_commodity_price_multiplier"):
             hoard_mult = monopoly_manager.get_commodity_price_multiplier(category)
-            return base_mult * hoard_mult
-        elif hasattr(self, "game_reference") and self.game_reference and hasattr(self.game_reference, "monopoly_manager"):
+        elif getattr(self, "game_reference", None) and hasattr(self.game_reference, "monopoly_manager"):
             hoard_mult = self.game_reference.monopoly_manager.get_commodity_price_multiplier(category)
-            return base_mult * hoard_mult
 
-        return base_mult
+        return base_mult * hoard_mult * self.director_price_multiplier
 
     def to_dict(self) -> Dict[str, Any]:
         """Serializes economic state."""

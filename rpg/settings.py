@@ -62,6 +62,4 @@ KEY_CHARACTER = pygame.K_v
 KEY_QUEST = pygame.K_n
 KEY_CRAFTING = pygame.K_g
 KEY_ESCAPE = pygame.K_ESCAPE
-KEY_SAVE = pygame.K_F5
-KEY_LOAD = pygame.K_F9
 KEY_MINIMAP = pygame.K_m

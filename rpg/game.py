@@ -25,7 +25,7 @@ from rpg.lighting import LightingSystem
 from rpg.effects import EffectsManager
 from rpg.quests import QuestManager
 from rpg.dialogue import DialogueManager
-from rpg.world import WorldManager
+from rpg.world import WorldManager, WAYPOINT_POSITIONS
 from rpg.sprite import YSortedGroup
 from rpg.player import Player
 from rpg.minimap import Minimap
@@ -62,6 +62,7 @@ class Game:
 
         self.living_world = LivingWorldManager(self.event_bus)
         self.living_world.game_reference = self
+        self.living_world.economy.game_reference = self
         self.debug_overlay = DebugOverlay()
 
 
@@ -91,6 +92,7 @@ class Game:
         self.input_handler = InputHandler()
         self.ui_manager = UIManager()
         self.ui_manager.notification_manager = self.notification_manager
+        self.ui_manager.notifications = self.notification_manager
         self.particles = ParticleSystem()
 
         self.weather = WeatherSystem()
@@ -156,6 +158,9 @@ class Game:
         self.ui_sprites = YSortedGroup()  # Renders floating combat texts
         self.enemies = []
         self._enemies_list = self.enemies
+        self.enemies_in_combat = False
+        self.fast_travel_destinations: List[str] = []
+        self.fast_travel_index = 0
 
 
         # Initialize Player (Spawned at center of Village)
@@ -349,6 +354,32 @@ class Game:
                 return False, f"Unsafe area! {enemy.name} is nearby."
 
         return True, "Safe to save"
+
+    def open_fast_travel_menu(self, destinations: List[str]) -> None:
+        """Opens the waypoint fast-travel picker for the given region ids."""
+        self.fast_travel_destinations = list(destinations)
+        self.fast_travel_index = 0
+        self.ui_manager.open_panels = {"fast_travel"}
+        self.sound_manager.play_sound("click")
+
+    def confirm_fast_travel(self) -> None:
+        """Travels to the selected waypoint if the destination is currently allowed."""
+        if not self.fast_travel_destinations:
+            return
+        region_id = self.fast_travel_destinations[self.fast_travel_index % len(self.fast_travel_destinations)]
+        can_travel, reason = self.world_manager.can_fast_travel(region_id, self)
+        if not can_travel:
+            self.ui_manager.show_banner("FAST TRAVEL LOCKED", reason, (240, 120, 30), duration=3.0)
+            self.sound_manager.play_sound("error")
+            return
+
+        wp = WAYPOINT_POSITIONS[region_id]
+        spawn_x = wp[0] * TILE_SIZE + TILE_SIZE // 2
+        spawn_y = wp[1] * TILE_SIZE + TILE_SIZE // 2
+        self.ui_manager.close_all_panels()
+        self.world_manager.load_map(region_id, self.player, portal_spawn=True, portal_coord=(spawn_x, spawn_y))
+        self.services.reset_services()
+        self.sound_manager.play_sound("magic")
 
     def clear_transition_flags(self) -> None:
         """Purges any lingering state transition flags and forcefully closes all UI panels to ensure a clean state."""
@@ -574,6 +605,22 @@ class Game:
                                     self.ui_manager.show_banner("FEAST CHALLENGE COMPLETE", f"Score: {res['score']} ({res['tier']} Tier)! +{res['gold']}g", color=(255, 215, 0))
                                 continue
 
+                    # Waypoint fast-travel picker navigation
+                    if "fast_travel" in self.ui_manager.open_panels:
+                        total = max(1, len(self.fast_travel_destinations))
+                        if event.key in [pygame.K_w, pygame.K_UP]:
+                            self.fast_travel_index = (self.fast_travel_index - 1) % total
+                            self.sound_manager.play_sound("click")
+                        elif event.key in [pygame.K_s, pygame.K_DOWN]:
+                            self.fast_travel_index = (self.fast_travel_index + 1) % total
+                            self.sound_manager.play_sound("click")
+                        elif event.key in [pygame.K_RETURN, pygame.K_SPACE, KEY_INTERACT]:
+                            self.confirm_fast_travel()
+                        elif event.key == pygame.K_ESCAPE:
+                            self.ui_manager.close_all_panels()
+                            self.sound_manager.play_sound("click")
+                        continue
+
                     # Keyboard WASD / Arrow / Tab / 1-6 tab navigation when Character Panel is open
                     if "character" in self.ui_manager.open_panels:
                         if event.key in [pygame.K_a, pygame.K_d, pygame.K_LEFT, pygame.K_RIGHT, pygame.K_TAB, pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4, pygame.K_5, pygame.K_6]:
@@ -713,9 +760,6 @@ class Game:
                         # Trigger Active Primordial Soul Pact Ability!
                         if hasattr(self, "player") and self.player:
                             self.player.execute_pact_ability()
-                    elif event.key == pygame.K_l:
-                        # Debug cheat: gain enough XP to level up instantly
-                        self.player.gain_xp(self.player.xp_needed - self.player.xp)
                     elif event.key == KEY_INTERACT:
                         self.handle_interaction()
                     elif event.key == pygame.K_ESCAPE:
@@ -1074,6 +1118,12 @@ class Game:
         if self.game_state in [STATE_MENU, STATE_PAUSED, STATE_GAME_OVER, STATE_VICTORY]:
             self.services.profiling.end_sample("update")
             return
+
+        # Track active combat for sprint stamina and fast-travel safety checks
+        self.enemies_in_combat = any(
+            getattr(enemy, "hp", 0) > 0 and getattr(enemy, "state", "") in ("chase", "attack")
+            for enemy in self.enemies
+        )
 
 
 

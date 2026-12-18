@@ -101,8 +101,12 @@ class LivingWorldManager:
     def _on_director_recommendation(self, action: str, effects: Dict[str, Any], **kwargs: Any) -> None:
         """Applies Director recommendations to existing simulation systems without direct private mutation."""
         if "price_mult" in effects:
-            # Adjust economy price multipliers smoothly
-            pass
+            # Adjust economy price multipliers smoothly (fades back on daily ticks)
+            if hasattr(self, "economy") and self.economy:
+                target = float(effects["price_mult"])
+                self.economy.director_price_multiplier = max(
+                    0.5, min(2.0, self.economy.director_price_multiplier * target)
+                )
         if "guard_density" in effects:
             self.world_state.guard_strength = min(100.0, self.world_state.guard_strength * effects["guard_density"])
         if "road_safety_bonus" in effects:

@@ -115,14 +115,14 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 - **Bukti tambahan:** `floor_d = getattr(self, "current_floor", 1)` (`rpg/world.py:1168`); `current_floor` tidak pernah di-set, sehingga `FLOOR_BASED` scaling (`rpg/balance.py:213-214`) selalu lantai 1.
 - **Perbaikan:** hitung depth dari state dungeon yang tersimpan, persist di save, dan set `current_floor = dungeon_depth`.
 
-### [ ] P1-8 · Notification feed terputus
+### [x] P1-8 · Notification feed terputus
 
 - **Bukti:** `Game.__init__` meng-assign `ui_manager.notification_manager = self.notification_manager` (`rpg/game.py:93`), tetapi `UIManager` tetap memakai `self.notifications` miliknya sendiri untuk update dan draw (`rpg/ui.py:126-127`, `:334`, `:384`).
 - **Verifikasi:** push toast ke `game.notification_manager` → 3 aktif di bus game, **0** di feed yang digambar; objeknya berbeda.
 - **Dampak:** sebagian besar toast dari sistem game tidak pernah tampil.
 - **Perbaikan:** `ui_manager.notifications = game.notification_manager` (satu sumber kebenaran).
 
-### [ ] P1-9 · Payload `enemy_killed` tidak sesuai kontrak subscriber
+### [x] P1-9 · Payload `enemy_killed` tidak sesuai kontrak subscriber
 
 - **Bukti:** `rpg/enemy.py:368` hanya mengirim `enemy_type`, `enemy_name`, `pos`.
 - **Akibat terverifikasi/statis:**
@@ -133,7 +133,7 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
   - Achievement "Monster Slayer" dan "Overlord Slayer" praktis tidak bisa unlock (`rpg/achievements.py:99-106`); `player.kill_count` tidak pernah di-set di mana pun. "Safe Passage" tidak punya trigger sama sekali.
 - **Perbaikan (Q7 = A):** kirim payload lengkap (`map_name`, `is_elite`, `xp_yield`, `game`, `enemy`, `is_boss`, `player`) sambil mempertahankan scalar lama untuk kompatibilitas. Tambahkan `kill_count` di `Player` dan dokumentasikan kontrak event di `rpg/events.py`.
 
-### [ ] P1-10 · Fast travel via minimap tidak bisa ditemukan
+### [x] P1-10 · Fast travel via minimap tidak bisa ditemukan
 
 - **Bukti:** minimap hanya menggambar marker waypoint untuk map saat ini (`rpg/minimap.py:156-167`), tetapi klik justru melewati map saat ini (`rpg/minimap.py:185-186`). Marker yang bisa diklik tidak pernah tergambar.
 - **Bukti tambahan:** interaksi obelisk aktif hanya menampilkan pesan (`rpg/world.py:198-207`), tidak membuka fast travel.
@@ -158,20 +158,20 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 - **Prasyarat:** P1-1 dan P1-2 harus selesai lebih dulu agar jalur load sudah benar.
 - **Estimasi:** 10–16 jam. **Test baru:** round-trip payload (snapshot → ubah state → restore → bandingkan payload), rewind ke hari lebih lama, doppelganger.
 
-### [ ] P1-12 · Summon Mire Leviathan tidak bisa diserang
+### [x] P1-12 · Summon Mire Leviathan tidak bisa diserang
 
 - **Bukti:** `rpg/enemy.py:1138-1139` membuat `BogLeech(..., [self.game.visible_sprites, self.game.enemies])`. `game.enemies` adalah list, bukan Group; pygame-ce diam-diam mengabaikannya (diverifikasi: list tetap kosong).
 - **Dampak:** melee dan projectile menargetkan `game.enemies` (`rpg/player.py:367`, `rpg/combat.py:428`), jadi leech hasil summon tidak bisa dikenai serangan.
 - **Perbaikan:** append ke `game.enemies` secara eksplisit, seperti pola `GrandUsurperBoss`.
 
-### [ ] P1-13 · Cache map bisa basi tanpa batas
+### [x] P1-13 · Cache map bisa basi tanpa batas
 
 - **Bukti:** `rpg/map_loader.py:34-48` hanya memvalidasi dua portal (Mire & Temple). Perubahan generator lain tidak memicu regenerasi.
 - **Verifikasi:** `assets/maps/village.json` hanya berisi 3 NPC, padahal kode saat ini men-generate 6 (dua villager + guard).
 - **Catatan tambahan:** NPC generik (`villager`, `guard`) `interact()`-nya no-op (`rpg/npc.py:61-63`), jadi tidak ada dialog meskipun sprite-nya muncul.
 - **Perbaikan:** tulis `generator_version`/hash ke JSON dan regenerasi bila berbeda.
 
-### [ ] P1-14 · Bestiary tersimpan tapi tidak pernah dimuat
+### [x] P1-14 · Bestiary tersimpan tapi tidak pernah dimuat
 
 - **Keputusan Q2 = A:** achievements dan bestiary bersifat **global lintas-run**, bukan per-save.
 - **Bukti:** `BestiaryManager.__init__` (`rpg/bestiary.py:109-127`) tidak memanggil `load_bestiary()`; method itu hanya dipakai di test. Save payload juga tidak berisi bestiary, meski `load_game` mencoba membacanya (`rpg/save.py:628-629`).
@@ -188,32 +188,32 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 - README mengklaim "mutually exclusive alliance quests" sebagai fitur utama.
 - **Keputusan Q8: disambungkan** — alliance quests ditawarkan lewat NPC faksi terkait (atau board) dan envoy quest lewat jalur conspiracy yang sudah ada; tambahkan test jalur in-game, bukan hanya `accept_quest` langsung.
 
-### [ ] P2-2 · Dungeon hazards di-generate tetapi tidak pernah di-spawn
+### [x] P2-2 · Dungeon hazards di-generate tetapi tidak pernah di-spawn
 
 - `HazardTile` dibuat di `rpg/dungeon_gen.py:210-240`, tetapi tidak ada konsumen `"hazards"` di `rpg/world.py`. `game.hazard_tiles` yang dibaca lighting juga tidak pernah di-set (`rpg/lighting.py:117`).
 - **Keputusan Q8: disambungkan** — spawn `HazardTile` di `load_map` untuk map yang punya data `"hazards"`, dan set `game.hazard_tiles` untuk lighting.
 
-### [ ] P2-3 · Contested chest Valen tidak dipakai
+### [x] P2-3 · Contested chest Valen tidak dipakai
 
 - Field `contested_by` dibuat (`rpg/dungeon_gen.py:202-208`) tetapi `ChestSprite` tidak membacanya.
 - **Keputusan Q8: disambungkan minimal** — tampilkan notifikasi "Valen was here first" saat chest dibuka, dan pastikan loot pengganti yang sudah di-generate benar-benar dipakai.
 
-### [ ] P2-4 · `npc_attacked` tidak pernah di-emit
+### [x] P2-4 · `npc_attacked` tidak pernah di-emit
 
 - Listener ada (`rpg/npc_memory.py:85`, `:204`), tetapi tidak ada emitter → memori serangan/saksi kriminal mati.
 - **Keputusan Q8: dihapus** — NPC tidak bisa diserang di game ini, jadi tidak ada sandingan gameplay. Hapus listener, handler, field `times_attacked`/`crimes_witnessed` yang hanya bergantung pada event itu, dan test terkait.
 
-### [ ] P2-5 · `EconomyManager.game_reference` tidak pernah di-assign
+### [x] P2-5 · `EconomyManager.game_reference` tidak pernah di-assign
 
 - Dibaca di `rpg/economy.py:100-101` untuk harga monopoly, tetapi tidak ada yang mengisi atribut itu.
 - Terkait: `_on_director_recommendation` untuk `price_mult` hanya `pass` (`rpg/living_world.py:103-105`).
 - **Keputusan Q8: disambungkan** — assign `game_reference` saat `LivingWorldManager` dibuat/di-reset, dan terapkan `price_mult` ke `EconomyManager`.
 
-### [ ] P2-6 · Efek slow es tidak berlaku ke Player
+### [x] P2-6 · Efek slow es tidak berlaku ke Player
 
 - `rpg/player.py:270-271` dan `rpg/hazards.py:130` memanggil `apply_slow_effect` dengan guard `hasattr`, tetapi Player tidak punya method itu (Enemy punya, `rpg/enemy.py:236`).
 
-### [ ] P2-7 · Key F5/F9 dan debug cheat
+### [x] P2-7 · Key F5/F9 dan debug cheat
 
 - `KEY_SAVE`/`KEY_LOAD` didefinisikan (`rpg/settings.py:65-66`) dan dipetakan (`rpg/input.py:86-87`), tetapi action `save`/`load` tidak pernah dikonsumsi.
 - Debug cheat `L` (instant XP) masih aktif di build rilis (`rpg/game.py:747-749`).

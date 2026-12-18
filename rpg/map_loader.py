@@ -12,6 +12,9 @@ from rpg.constants import (
 )
 from rpg.settings import GRID_WIDTH, GRID_HEIGHT, TILE_SIZE
 
+# Bump whenever generated map layouts change so stale on-disk caches are regenerated.
+MAP_GENERATOR_VERSION = 2
+
 class MapGenerator:
     """
     Algorithmic generator creating top-down levels.
@@ -37,7 +40,9 @@ class MapGenerator:
                     map_data = json.load(f)
                 has_mire_portal = any(p.get("target_map") == MAP_SUNKEN_MIRE for p in map_data.get("portals", []))
                 has_temple_portal = any(p.get("target_map") == MAP_SUBMERGED_TEMPLE for p in map_data.get("portals", []))
-                if map_name == MAP_LAKE and not has_mire_portal:
+                if map_data.get("generator_version") != MAP_GENERATOR_VERSION:
+                    print(f"Map cache {file_path} is stale (generator v{map_data.get('generator_version', 0)} != v{MAP_GENERATOR_VERSION}). Regenerating.")
+                elif map_name == MAP_LAKE and not has_mire_portal:
                     pass  # Force fresh generation so Lake includes portal to Sunken Mire
                 elif map_name == MAP_SUNKEN_MIRE and not has_temple_portal:
                     pass  # Force fresh generation so Sunken Mire includes portal to Submerged Temple
@@ -778,6 +783,7 @@ class MapGenerator:
         # Save map layout as JSON to disk for customization/modding
         try:
             serializable_data = assembled_data.copy()
+            serializable_data["generator_version"] = MAP_GENERATOR_VERSION
             serializable_data["portals"] = []
             for portal in portals:
                 rect = portal["rect"]

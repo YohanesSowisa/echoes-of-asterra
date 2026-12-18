@@ -123,6 +123,8 @@ class BestiaryManager:
         if self.event_bus and hasattr(self.event_bus, "subscribe"):
             self.event_bus.subscribe("enemy_killed", self._on_enemy_killed)
 
+        self.load_bestiary()
+
     def record_nemesis_defeat(self, captain_name: str, traits: List[str], level: int) -> None:
         """Unlocks or updates Nemesis Warlord entry upon defeating a Nemesis Captain."""
         if "nemesis_captain" in self.entries:

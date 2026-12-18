@@ -11,11 +11,10 @@ Features:
 5. Save/Load serialization roundtrip validation (Schema v7, slot 99).
 """
 import os
-import sys
 import time
 import tempfile
 import unittest
-from typing import Dict, List, Any
+from typing import Dict, List
 from unittest.mock import patch
 
 # Configure headless Pygame environment
@@ -28,12 +27,20 @@ from rpg.constants import (
     STATE_PLAYING,
     MAP_VILLAGE,
     MAP_FOREST,
-    MAP_LAKE
+    MAP_RUINS,
+    MAP_CAVE,
+    MAP_LAKE,
+    MAP_MOUNTAIN,
+    MAP_DUNGEON,
+    MAP_SECRET,
+    MAP_SUNKEN_MIRE,
+    MAP_SUBMERGED_TEMPLE,
+    MAP_CRYPT
 )
 from rpg.settings import SCREEN_WIDTH, SCREEN_HEIGHT, DAY_LENGTH_SECONDS
 from rpg.game import Game
 from rpg.save import SaveSystem, get_save_path
-from rpg.pacts import PACT_VOID, PACT_TITAN, PACT_SOLAR, PACT_NONE
+from rpg.pacts import PACT_VOID, PACT_TITAN, PACT_SOLAR
 from rpg.epochs import EPOCH_DEFAULT, EPOCH_DELUGE, EPOCH_SCORCHED, EPOCH_GLACIAL
 from rpg.chrono import MAX_ROLLING_DAYS
 from rpg.items import create_item
@@ -460,11 +467,6 @@ class TestIntegrationFullSimulation(unittest.TestCase):
 
     def test_every_map_loads_updates_and_draws(self) -> None:
         """Regression: all maps (including Sunken Mire) must survive a full update/draw frame."""
-        from rpg.constants import (
-            MAP_VILLAGE, MAP_FOREST, MAP_RUINS, MAP_CAVE, MAP_LAKE,
-            MAP_MOUNTAIN, MAP_DUNGEON, MAP_SECRET, MAP_SUNKEN_MIRE,
-            MAP_SUBMERGED_TEMPLE, MAP_CRYPT
-        )
         for map_name in [
             MAP_VILLAGE, MAP_FOREST, MAP_RUINS, MAP_CAVE, MAP_LAKE,
             MAP_MOUNTAIN, MAP_DUNGEON, MAP_SECRET, MAP_SUNKEN_MIRE,
@@ -620,6 +622,114 @@ class TestBatch2Regressions(unittest.TestCase):
         for other in g.enemies:
             other.pos.update(99999, 99999)
         self.assertTrue(g.is_save_allowed()[0])
+
+
+class TestBatch3Regressions(unittest.TestCase):
+    """Regression coverage for event payloads, hazards, fast travel, bestiary, map cache and legacy keys."""
+
+    def setUp(self) -> None:
+        pygame.init()
+        self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+        self.game = Game(self.screen)
+        self.game.start_new_game()
+
+    def test_notification_feed_uses_game_manager(self) -> None:
+        """The drawn notification feed must be the same manager the game pushes to."""
+        self.assertIs(self.game.ui_manager.notifications, self.game.notification_manager)
+
+    def test_enemy_killed_event_feeds_living_world(self) -> None:
+        """enemy_killed must carry map_name so faction activity, kill counts and achievements update."""
+        g = self.game
+        g.world_manager.load_map("forest", g.player, portal_spawn=False)
+        g.living_world.faction_war.zone_kills["forest"] = 0
+        enemy = g.enemies[0]
+        enemy.take_damage(99999)
+        for _ in range(600):
+            enemy.update(0.016)
+            if enemy not in g.enemies:
+                break
+
+        self.assertEqual(g.living_world.faction_war.zone_kills["forest"], 1)
+        self.assertEqual(g.player.kill_count, 1)
+        self.assertTrue(g.achievement_manager.achievements["first_blood"].unlocked)
+
+    def test_crypt_spawns_hazard_tiles(self) -> None:
+        """Generated dungeon hazards must be instantiated and survive an update/draw frame."""
+        g = self.game
+        g.world_manager.load_map("crypt", g.player, portal_spawn=False)
+        self.assertTrue(g.world_manager.current_map_data.get("hazards"))
+        self.assertGreater(len(g.hazard_tiles), 0)
+        g.update()
+        g.draw()
+
+    def test_obelisk_opens_fast_travel_menu(self) -> None:
+        """An activated obelisk must open a working fast-travel picker."""
+        g = self.game
+        g.world_manager.activated_waypoints.add("forest")
+        g.world_manager.load_map("village", g.player, portal_spawn=False)
+        obelisk = next(iter(g.waypoint_obelisks))
+        obelisk.interact(g.player)
+
+        self.assertIn("fast_travel", g.ui_manager.open_panels)
+        self.assertIn("forest", g.fast_travel_destinations)
+        can_travel, _ = g.world_manager.can_fast_travel("forest", g)
+        self.assertTrue(can_travel)
+
+        g.confirm_fast_travel()
+        self.assertEqual(g.world_manager.current_map_name, "forest")
+
+    def test_player_slow_effect_reduces_speed(self) -> None:
+        """Ice hazards must be able to slow the player."""
+        g = self.game
+        g.player.apply_slow_effect(1.0)
+        g.input_handler.update_keyboard_states = lambda: None
+        g.input_handler.move_dir.update(1, 0)
+        g.player.handle_movement_input(g.input_handler)
+        self.assertLess(g.player.velocity.length(), g.player.speed)
+
+    def test_legacy_save_load_keys_removed(self) -> None:
+        """Unused F5/F9 bindings must not linger in settings or input actions."""
+        from rpg import settings
+        self.assertFalse(hasattr(settings, "KEY_SAVE"))
+        self.assertFalse(hasattr(settings, "KEY_LOAD"))
+        self.assertNotIn("save", self.game.input_handler.actions)
+        self.assertNotIn("load", self.game.input_handler.actions)
+
+    def test_bestiary_manager_loads_persisted_file(self) -> None:
+        """A fresh BestiaryManager must load kills from its global save file."""
+        import rpg.bestiary as bestiary_mod
+        with tempfile.TemporaryDirectory() as td:
+            path = os.path.join(td, "bestiary.json")
+            with patch.object(bestiary_mod, "BESTIARY_SAVE_PATH", path):
+                first = bestiary_mod.BestiaryManager()
+                first.entries["goblin"].kills = 3
+                first.entries["goblin"].unlocked = True
+                first.save_bestiary()
+
+                second = bestiary_mod.BestiaryManager()
+                self.assertEqual(second.entries["goblin"].kills, 3)
+
+    def test_map_cache_records_generator_version(self) -> None:
+        """Saved map layouts must carry the generator version used to build them."""
+        import json
+        from rpg.map_loader import MapGenerator, MAP_GENERATOR_VERSION
+        MapGenerator.generate("village")
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "maps", "village.json")
+        with open(path) as f:
+            self.assertEqual(json.load(f).get("generator_version"), MAP_GENERATOR_VERSION)
+
+    def test_leviathan_reinforcements_join_enemy_registry(self) -> None:
+        """Summoned BogLeeches must be appended to game.enemies so they can be damaged."""
+        g = self.game
+        g.world_manager.load_map("submerged_temple", g.player, portal_spawn=False)
+        boss = next((e for e in g.enemies if type(e).__name__ == "MireLeviathanBoss"), None)
+        self.assertIsNotNone(boss)
+
+        boss.hp = boss.max_hp
+        boss.take_damage(boss.max_hp // 2 + 1)
+
+        leeches = [e for e in g.enemies if type(e).__name__ == "BogLeech"]
+        self.assertEqual(len(leeches), 2)
 
 
 if __name__ == "__main__":

@@ -369,6 +369,7 @@ class Enemy(BaseSprite):
 
         player.gain_xp(int(self.xp_reward * greed_mult))
         player.gold += int(self.gold_reward * greed_mult)
+        player.kill_count = getattr(player, "kill_count", 0) + 1
 
         # Trigger quest kill progression
         kill_type = getattr(self, "kill_type", self.asset_key)
@@ -383,9 +384,22 @@ class Enemy(BaseSprite):
                 DamageNumber(player.rect.center, f"Bounty Done: {completed.title}!", (255, 215, 0),
                              [self.game.ui_sprites], size=18)
 
-        # Emit event bus notification
+        # Emit event bus notification (scalar fields + object references, Q7=A)
         if hasattr(self.game, "event_bus"):
-            self.game.event_bus.emit("enemy_killed", enemy_type=kill_type, enemy_name=self.name, pos=self.rect.center)
+            wm = getattr(self.game, "world_manager", None)
+            self.game.event_bus.emit(
+                "enemy_killed",
+                enemy_type=kill_type,
+                enemy_name=self.name,
+                pos=self.rect.center,
+                map_name=getattr(wm, "current_map_name", "") if wm else "",
+                is_elite=getattr(self, "is_elite", False),
+                xp_yield=self.xp_reward,
+                is_boss=bool(getattr(self, "is_boss", False)) or "boss" in type(self).__name__.lower(),
+                enemy=self,
+                player=player,
+                game=self.game,
+            )
 
         # Evaluate Style Score for loot quality modifier
         style_mult = 1.0
@@ -1163,10 +1177,11 @@ class MireLeviathanBoss(Enemy):
                     self.game.particles.create_levelup_splash(self.rect.center)
                 # Spawn 2 BogLeech reinforcements
                 if hasattr(self.game, "visible_sprites") and hasattr(self.game, "enemies"):
-                    b1 = BogLeech((self.pos.x - 40, self.pos.y + 30), [self.game.visible_sprites, self.game.enemies])
-                    b2 = BogLeech((self.pos.x + 40, self.pos.y + 30), [self.game.visible_sprites, self.game.enemies])
+                    b1 = BogLeech((self.pos.x - 40, self.pos.y + 30), [self.game.visible_sprites])
+                    b2 = BogLeech((self.pos.x + 40, self.pos.y + 30), [self.game.visible_sprites])
                     b1.game = self.game
                     b2.game = self.game
+                    self.game.enemies.extend([b1, b2])
 
     def die(self) -> None:
         if self.game and hasattr(self.game, "event_bus"):

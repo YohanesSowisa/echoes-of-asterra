@@ -16,10 +16,8 @@ class NPCMemory:
     npc_id: str
     relationship: int = 0  # Range: -100 to +100
     times_talked: int = 0
-    times_attacked: int = 0
     gifts_given: List[str] = field(default_factory=list)
     quests_completed_for: List[str] = field(default_factory=list)
-    crimes_witnessed: List[str] = field(default_factory=list)
     last_interaction_day: int = 0
     deja_vu_count: int = 0
     last_deja_vu_day: int = 0
@@ -42,10 +40,8 @@ class NPCMemory:
             "npc_id": self.npc_id,
             "relationship": self.relationship,
             "times_talked": self.times_talked,
-            "times_attacked": self.times_attacked,
             "gifts_given": self.gifts_given,
             "quests_completed_for": self.quests_completed_for,
-            "crimes_witnessed": self.crimes_witnessed,
             "last_interaction_day": self.last_interaction_day,
             "deja_vu_count": self.deja_vu_count,
             "last_deja_vu_day": self.last_deja_vu_day
@@ -57,10 +53,8 @@ class NPCMemory:
             npc_id=data["npc_id"],
             relationship=data.get("relationship", 0),
             times_talked=data.get("times_talked", 0),
-            times_attacked=data.get("times_attacked", 0),
             gifts_given=data.get("gifts_given", []),
             quests_completed_for=data.get("quests_completed_for", []),
-            crimes_witnessed=data.get("crimes_witnessed", []),
             last_interaction_day=data.get("last_interaction_day", 0),
             deja_vu_count=data.get("deja_vu_count", 0),
             last_deja_vu_day=data.get("last_deja_vu_day", 0)
@@ -82,9 +76,7 @@ class NPCMemoryManager:
     def register_event_listeners(self, event_bus: EventBus) -> None:
         """Subscribes to global EventBus topics."""
         event_bus.subscribe("npc_talked", self._on_npc_talked)
-        event_bus.subscribe("npc_attacked", self._on_npc_attacked)
         event_bus.subscribe("quest_completed", self._on_quest_completed)
-        event_bus.subscribe("day_changed", self._on_day_changed)
         event_bus.subscribe("timeline_rewound", self._on_timeline_rewound)
 
     def modify_relationship(self, npc_id: str, amount: int) -> None:
@@ -201,20 +193,6 @@ class NPCMemoryManager:
             mem.last_interaction_day = current_day
             self.modify_relationship(npc_id, 2)  # +2 per first talk each day
 
-    def _on_npc_attacked(self, npc_id: str = "", witnesses: Optional[List[str]] = None, **kwargs: Any) -> None:
-        """Severely reduces relationship when hero attacks NPCs or witnesses attack."""
-        mem = self.get_memory(npc_id)
-        mem.times_attacked += 1
-        self.modify_relationship(npc_id, -30)
-        
-        # Witnesses also dislike hero
-        if witnesses:
-            for wit_id in witnesses:
-                if wit_id != npc_id:
-                    wit_mem = self.get_memory(wit_id)
-                    wit_mem.crimes_witnessed.append(f"Attacked {npc_id}")
-                    self.modify_relationship(wit_id, -15)
-
     def _on_quest_completed(self, quest_id: str = "", **kwargs: Any) -> None:
         """Completing NPC quests significantly improves relationship."""
         # Map quests to specific NPCs
@@ -231,20 +209,6 @@ class NPCMemoryManager:
             if quest_id not in mem.quests_completed_for:
                 mem.quests_completed_for.append(quest_id)
                 self.modify_relationship(target_npc, 25)
-
-    def _on_day_changed(self, day: int = 1, **kwargs: Any) -> None:
-        """Propagates rumors between NPCs on day ticks."""
-        # Check if any NPC witnessed crimes, propagate to others
-        notable_crimes = []
-        for mem in self.memories.values():
-            if mem.crimes_witnessed:
-                notable_crimes.extend(mem.crimes_witnessed)
-
-        if notable_crimes:
-            # Spread negative rumors slowly to other NPCs
-            for mem in self.memories.values():
-                if mem.relationship > -50 and len(mem.crimes_witnessed) == 0:
-                    self.modify_relationship(mem.npc_id, -2)
 
     def _on_timeline_rewound(self, target_day: int = 1, days_rewound: int = 1, **kwargs: Any) -> None:
         """Broadcasts eerie deja-vu memories to Asterra's core inhabitants following a temporal rewind."""

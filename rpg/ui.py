@@ -360,6 +360,8 @@ class UIManager:
             self.draw_exploration_log_panel(surface, game)
         if "warehouse" in self.open_panels:
             self.draw_warehouse_panel(surface, game)
+        if "fast_travel" in self.open_panels:
+            self.draw_fast_travel_panel(surface, game)
 
         # 4. Dialogue Box
         if game.game_state == STATE_DIALOGUE:
@@ -3980,6 +3982,51 @@ class UIManager:
                 else:
                     from rpg.notification import NotificationPriority
                     self.notifications.push_toast(reason, NotificationPriority.MEDIUM, color=(240, 120, 30))
+
+    def draw_fast_travel_panel(self, surface: pygame.Surface, game: Any) -> None:
+        """Renders the Ancient Waypoint fast-travel destination picker."""
+        w, h = 460, 330
+        x = (SCREEN_WIDTH - w) // 2
+        y = (SCREEN_HEIGHT - h) // 2
+
+        overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 150))
+        surface.blit(overlay, (0, 0))
+
+        pygame.draw.rect(surface, COLOR_UI_BG, (x, y, w, h), border_radius=8)
+        pygame.draw.rect(surface, COLOR_UI_BORDER, (x, y, w, h), 2, border_radius=8)
+
+        title = self.fonts["medium"].render("ANCIENT WAYPOINT TRAVEL", True, COLOR_GOLD)
+        surface.blit(title, (x + (w - title.get_width()) // 2, y + 14))
+
+        hint = self.fonts["tiny"].render("[W/S] Select   [F/ENTER] Travel   [ESC] Close", True, COLOR_LIGHT_GRAY)
+        surface.blit(hint, (x + (w - hint.get_width()) // 2, y + h - 22))
+
+        destinations = getattr(game, "fast_travel_destinations", [])
+        selected = getattr(game, "fast_travel_index", 0)
+
+        if not destinations:
+            empty = self.fonts["small"].render("No other waypoints have been activated.", True, COLOR_LIGHT_GRAY)
+            surface.blit(empty, (x + (w - empty.get_width()) // 2, y + h // 2))
+            return
+
+        for idx, region_id in enumerate(destinations):
+            row = pygame.Rect(x + 24, y + 54 + idx * 38, w - 48, 32)
+            is_selected = (idx == selected)
+            if is_selected:
+                pygame.draw.rect(surface, (45, 65, 90), row, border_radius=5)
+                pygame.draw.rect(surface, COLOR_UI_HIGHLIGHT, row, 1, border_radius=5)
+
+            can_travel, _ = game.world_manager.can_fast_travel(region_id, game)
+            label_color = COLOR_WHITE if can_travel else (150, 150, 150)
+            region_name = region_id.replace("_", " ").title()
+            prefix = "▶ " if is_selected else "  "
+            txt = self.fonts["small"].render(f"{prefix}{region_name}", True, label_color)
+            surface.blit(txt, (row.x + 10, row.y + 8))
+
+            if not can_travel:
+                lock = self.fonts["tiny"].render("LOCKED", True, (230, 90, 90))
+                surface.blit(lock, (row.right - lock.get_width() - 10, row.y + 9))
 
     def draw_warehouse_panel(self, surface: pygame.Surface, game: Any) -> None:
         """Renders the Guild Commodity Warehouse & Territorial Concession Deeds modal."""
