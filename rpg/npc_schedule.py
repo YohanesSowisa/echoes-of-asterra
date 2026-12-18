@@ -66,6 +66,10 @@ class NPCScheduleManager:
         }
         self.work_timer = 0.0
 
+    def reset(self) -> None:
+        """Clears accumulated work timers (schedules themselves are static definitions)."""
+        self.work_timer = 0.0
+
     def register_event_listeners(self, event_bus: EventBus) -> None:
         """Stores event bus reference for production triggers."""
         self.event_bus = event_bus

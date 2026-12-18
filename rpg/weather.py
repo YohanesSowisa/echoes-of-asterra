@@ -287,15 +287,6 @@ class WeatherSystem:
                 if self.sound_manager and hasattr(self.sound_manager, "play_sound"):
                     self.sound_manager.play_sound("thunder")
 
-        elif self.state in [WEATHER_SNOW, WEATHER_LEAVES]:
-            if self.intensity > 0.5 and random.random() < 0.003:
-                if self.sound_manager and hasattr(self.sound_manager, "play_sound"):
-                    self.sound_manager.play_sound("wind_gust")
-
-        elif self.state == WEATHER_FOG:
-            if self.intensity > 0.5 and random.random() < 0.003:
-                if self.sound_manager and hasattr(self.sound_manager, "play_sound"):
-                    self.sound_manager.play_sound("crickets")
             spawn_count = int(140 * dt * self.intensity)
             for _ in range(max(2, spawn_count)):
                 rx = random.uniform(left - 120, right + 40)
@@ -317,6 +308,16 @@ class WeatherSystem:
                     splash_x = random.uniform(left, right)
                     splash_y = random.uniform(top + 100, bottom)
                     self.weather_particles.append(RainRipple(pygame.math.Vector2(splash_x, splash_y)))
+
+        elif self.state in [WEATHER_SNOW, WEATHER_LEAVES]:
+            if self.intensity > 0.5 and random.random() < 0.003:
+                if self.sound_manager and hasattr(self.sound_manager, "play_sound"):
+                    self.sound_manager.play_sound("wind_gust")
+
+        elif self.state == WEATHER_FOG:
+            if self.intensity > 0.5 and random.random() < 0.003:
+                if self.sound_manager and hasattr(self.sound_manager, "play_sound"):
+                    self.sound_manager.play_sound("crickets")
 
         # 2. WEATHER_SNOW: Spawn soft floating snowflakes
         elif self.state == WEATHER_SNOW:

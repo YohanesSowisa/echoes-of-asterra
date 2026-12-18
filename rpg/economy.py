@@ -42,6 +42,10 @@ class EconomyManager:
     and caravans transport stock between districts.
     """
     def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        """Restores default regional stock levels and clears trade disruption."""
         self.stocks: Dict[str, ResourceStock] = {
             "food": ResourceStock("Food & Crops", current_stock=60.0, max_capacity=100.0, daily_production=10.0, daily_consumption=12.0, base_price=10.0),
             "ore": ResourceStock("Iron & Minerals", current_stock=40.0, max_capacity=100.0, daily_production=8.0, daily_consumption=6.0, base_price=25.0),

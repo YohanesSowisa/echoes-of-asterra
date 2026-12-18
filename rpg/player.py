@@ -147,6 +147,84 @@ class Player(BaseSprite):
         if mp_pot: self.inventory.add_item(mp_pot)
         if bread: self.inventory.add_item(bread)
 
+    def reset_run_state(self) -> None:
+        """Restores the hero to a fresh level-1 run without replacing the object."""
+        self.level = 1
+        self.xp = 0
+        self.xp_needed = 180
+        self.gold = 10
+        self.potion_cooldown_timer = 0.0
+
+        self.is_channeling_recall = False
+        self.recall_channel_timer = 0.0
+        self.recall_channel_duration = 3.0
+
+        self.base_max_hp = 100
+        self.base_max_mana = 50
+        self.base_max_stamina = 100
+        self.base_atk = 10
+        self.base_def = 2
+        self.base_magic = 8
+        self.base_speed = 3.2
+        self.base_crit = 5
+
+        self.max_hp = self.base_max_hp
+        self.max_mana = self.base_max_mana
+        self.max_stamina = self.base_max_stamina
+        self.hp = self.max_hp
+        self.mana = self.max_mana
+        self.stamina = self.max_stamina
+
+        self.atk = self.base_atk
+        self.defense = self.base_def
+        self.magic = self.base_magic
+        self.speed = self.base_speed
+        self.crit_chance = self.base_crit
+
+        self.velocity.update(0, 0)
+        self.direction = DIR_DOWN
+        self.state = "idle"
+        self.is_running = False
+        self.is_blocking = False
+
+        self.knockback_vector.update(0, 0)
+        self.knockback_duration = 0.0
+
+        self.out_of_combat_timer = 5.0
+        self.hp_regen_accumulator = 0.0
+        self.regen_sparkle_timer = 0.0
+
+        self.action_timer = 0.0
+        self.roll_cooldown_timer = 0.0
+        self.i_frames_timer = 0.0
+        self.is_invincible = False
+        self.attack_cooldown_timer = 0.0
+        self.waterstrider_timer = 0.0
+        self.cleansing_draught_timer = 0.0
+        self.leyline_surge_timer = 0.0
+
+        self.parry_window_timer = 0.0
+        self.perfect_dodge_window = 0.0
+        self._was_blocking_last_frame = False
+
+        self.combo_count = 0
+        self.combo_timer = 0.0
+
+        self.inventory = Inventory(24)
+        self.equipment = Equipment()
+        self.skill_manager = SkillManager()
+        self.skill_manager.check_unlocks(self.level)
+        self.has_shield_active = False
+
+        self.elemental_statuses = {}
+        self.dot_tick_timer = 0.0
+
+        self.frame_index = 0.0
+        self.prev_state = "idle"
+        self.prev_direction = DIR_DOWN
+
+        self.add_starter_items()
+
     def trigger_invincibility(self, duration_ms: float) -> None:
         """Gives the player temporary damage invincibility frames."""
         self.i_frames_timer = duration_ms / 1000.0
@@ -364,7 +442,7 @@ class Player(BaseSprite):
         # Execute hit registration against active enemies
         from rpg.combat import CombatSystem
         hit_count = 0
-        for enemy in self.game.enemies:
+        for enemy in list(self.game.enemies):
             if enemy.hp > 0 and sweep_rect.colliderect(enemy.hitbox):
                 hit_success = CombatSystem.execute_hit(
                     self, enemy, [self.game.ui_sprites],
@@ -589,6 +667,10 @@ class Player(BaseSprite):
                     wm = getattr(self.game, "world_manager", None)
                     c_map = getattr(wm, "current_map_name", "") if wm else ""
                     curr_speed *= self.game.mire_manager.get_speed_multiplier(c_map, is_in_water=True)
+
+            # Weather movement modifier (e.g. blizzard slows movement)
+            if hasattr(self, "game") and self.game and hasattr(self.game, "weather"):
+                curr_speed *= self.game.weather.get_combat_modifiers().get("speed_mult", 1.0)
 
             # Check current tile underfoot (Pillar #4 Epochs)
             current_tile = ""

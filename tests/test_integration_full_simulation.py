@@ -13,8 +13,10 @@ Features:
 import os
 import sys
 import time
+import tempfile
 import unittest
 from typing import Dict, List, Any
+from unittest.mock import patch
 
 # Configure headless Pygame environment
 os.environ["SDL_VIDEODRIVER"] = "dummy"
@@ -483,6 +485,141 @@ class TestIntegrationFullSimulation(unittest.TestCase):
         finally:
             self.game.player.is_channeling_recall = False
             self.game.player.recall_channel_timer = 0.0
+
+
+class TestBatch2Regressions(unittest.TestCase):
+    """Regression coverage for save/load, run reset, death loot, weather, enemies and crypt depth."""
+
+    def setUp(self) -> None:
+        pygame.init()
+        self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+        self.game = Game(self.screen)
+        self.game.start_new_game()
+
+    def _save_and_reload(self) -> None:
+        import rpg.save as save_mod
+        with tempfile.TemporaryDirectory() as td:
+            target = os.path.join(td, "savegame_98.json")
+            with patch.object(save_mod, "get_save_path", lambda slot: target):
+                self.assertTrue(SaveSystem.save_game(self.game.player, self.game.quest_manager, self.game.world_manager, slot=98))
+                self.assertTrue(SaveSystem.load_game(self.game.player, self.game.quest_manager, self.game.world_manager, slot=98))
+
+    def test_new_game_resets_run_state(self) -> None:
+        """A new adventure must not inherit day, waypoints, hotbar, cooldowns or stats."""
+        g = self.game
+        g.living_world.scheduler.day = 7
+        g.world_manager.activated_waypoints.add("forest")
+        g.player.inventory.quick_slots[1] = "Asterra Sword"
+        g.player.potion_cooldown_timer = 2.5
+        g.player.level = 9
+        g.player.base_max_hp = 500
+
+        g.start_new_game()
+
+        self.assertEqual(g.living_world.scheduler.day, 1)
+        self.assertEqual(g.world_manager.activated_waypoints, {"village"})
+        self.assertEqual(g.player.inventory.quick_slots[1], "Red Potion")
+        self.assertEqual(g.player.potion_cooldown_timer, 0.0)
+        self.assertEqual(g.player.level, 1)
+        self.assertEqual(g.player.base_max_hp, 100)
+
+    def test_save_load_restores_position_and_xp_needed(self) -> None:
+        """Loading must restore the exact position and XP requirement, not the map spawn."""
+        g = self.game
+        g.world_manager.load_map("forest", g.player, portal_spawn=False)
+        spawn = g.world_manager.current_map_data["player_spawn"]
+        target_pos = (spawn[0] + 48, spawn[1])
+        g.player.pos.update(*target_pos)
+        g.player.hitbox.center = (int(g.player.pos.x), int(g.player.pos.y))
+        g.player.rect.center = g.player.hitbox.center
+        g.player.level = 5
+        g.player.xp_needed = int(180 * 5 ** 1.5)
+
+        self._save_and_reload()
+
+        self.assertEqual((g.player.pos.x, g.player.pos.y), (float(target_pos[0]), float(target_pos[1])))
+        self.assertEqual(g.player.level, 5)
+        self.assertEqual(g.player.xp_needed, int(180 * 5 ** 1.5))
+
+    def test_crypt_depth_persists_across_save_load(self) -> None:
+        """Reloading the crypt must not increment depth, and saved depth must be restored."""
+        g = self.game
+        g.world_manager.load_map("crypt", g.player, portal_spawn=False)
+        g.world_manager.load_map("crypt", g.player, portal_spawn=False)
+        self.assertEqual(g.world_manager.dungeon_depth, 1)
+
+        g.world_manager.dungeon_depth = 4
+        self._save_and_reload()
+
+        self.assertEqual(g.world_manager.current_map_name, "crypt")
+        self.assertEqual(g.world_manager.dungeon_depth, 4)
+
+    def test_death_loot_timer_and_pickup_cleanup(self) -> None:
+        """Death loot must not create gold items, must tick down, and must leave the registry on pickup."""
+        g = self.game
+        g.player.inventory.slots = [None] * g.player.inventory.size
+        g.player.inventory.add_item(create_item("Rusty Sword", 1, roll_equipment_affixes=False))
+        g.player.gold = 1000
+        g.world_manager.load_map("forest", g.player, portal_spawn=False)
+
+        g.respawn_player()
+
+        self.assertEqual(g.player.gold, 700)
+        drops = g.world_manager.persistent_dropped_items["forest"]
+        self.assertEqual([d["item"].name for d in drops], ["Rusty Sword"])
+
+        g.world_manager.load_map("forest", g.player, portal_spawn=False)
+        drop = next(s for s in g.dropped_items if getattr(s, "persistent_entry", None) is not None)
+
+        g.player.pos.update(50, 50)
+        drop.update(1.0)
+        self.assertAlmostEqual(drop.persistent_entry["despawn_timer"], drop.despawn_timer)
+        self.assertLess(drop.despawn_timer, 300.0)
+
+        g.player.pos.update(drop.pos)
+        g.player.inventory.slots = [None] * g.player.inventory.size
+        for _ in range(120):
+            drop.update(0.016)
+            if drop not in g.dropped_items:
+                break
+
+        self.assertNotIn(drop, g.dropped_items)
+        self.assertEqual(len(g.world_manager.persistent_dropped_items["forest"]), 0)
+
+    def test_weather_spawns_rain_only_for_rain(self) -> None:
+        """Rain must spawn rain particles; fog must spawn none."""
+        from rpg.weather import WEATHER_RAIN, WEATHER_FOG
+        g = self.game
+        camera = pygame.math.Vector2(0, 0)
+
+        g.weather.change_weather(WEATHER_RAIN)
+        g.weather.intensity = 1.0
+        for _ in range(30):
+            g.weather.update(g.particles, camera, 1 / 60)
+        self.assertTrue(g.weather.weather_particles)
+        self.assertTrue(all(type(p).__name__ in ("RainStreak", "RainRipple") for p in g.weather.weather_particles))
+
+        g.weather.change_weather(WEATHER_FOG)
+        g.weather.intensity = 1.0
+        for _ in range(30):
+            g.weather.update(g.particles, camera, 1 / 60)
+        self.assertEqual(g.weather.weather_particles, [])
+
+    def test_dead_enemy_is_pruned_and_does_not_block_save(self) -> None:
+        """Killed enemies must leave game.enemies and stop blocking wilderness saves."""
+        g = self.game
+        g.world_manager.load_map("forest", g.player, portal_spawn=False)
+        enemy = g.enemies[0]
+        enemy.take_damage(99999)
+        for _ in range(600):
+            enemy.update(0.016)
+            if enemy not in g.enemies:
+                break
+
+        self.assertNotIn(enemy, g.enemies)
+        for other in g.enemies:
+            other.pos.update(99999, 99999)
+        self.assertTrue(g.is_save_allowed()[0])
 
 
 if __name__ == "__main__":

@@ -41,6 +41,17 @@ class GameDirector:
         self.idle_time: float = 0.0
         self.check_timer: float = 0.0
         
+    def reset(self) -> None:
+        """Restores pressure, intervention memory, and cooldowns to defaults."""
+        self.pressure_score = 25.0
+        self.current_pressure = PressureTier.CALM
+        self.current_goal = "Maintain steady wilderness balance"
+        self.last_evaluation_day = 0
+        self.history = []
+        self.cooldowns = {}
+        self.idle_time = 0.0
+        self.check_timer = 0.0
+
     def calculate_pressure(self, snapshot: WorldSnapshot) -> float:
         """
         Calculates unified World Pressure score (0.0 to 100.0) based on snapshot metrics:

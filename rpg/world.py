@@ -735,6 +735,10 @@ class WorldManager:
     Coordinator of map layouts, world scenes, chest state persistence, and level loading.
     """
     def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        """Restores map, chest, boss, waypoint, and death-loot registries."""
         self.current_map_name = ""
         self.current_map_data: Dict[str, Any] = {}
         self.current_map_grid: List[List[str]] = []
@@ -788,7 +792,7 @@ class WorldManager:
 
         return True, "Fast travel ready"
 
-    def load_map(self, map_name: str, player: Any, portal_spawn: bool = True, portal_coord: Tuple[int, int] = None) -> None:
+    def load_map(self, map_name: str, player: Any, portal_spawn: bool = True, portal_coord: Tuple[int, int] = None, dungeon_depth: int = None) -> None:
         """
         Terminates previous scene entities, pulls map layout arrays,
         re-spawns characters, links camera boundary limits, and starts correct music.
@@ -796,10 +800,10 @@ class WorldManager:
         game = player.game
 
         from rpg.constants import MAP_CRYPT
-        if map_name == MAP_CRYPT:
-            if self.current_map_name == MAP_CRYPT:
-                self.dungeon_depth += 1
-            else:
+        if dungeon_depth is not None:
+            self.dungeon_depth = max(1, int(dungeon_depth))
+        elif map_name == MAP_CRYPT:
+            if self.current_map_name != MAP_CRYPT:
                 self.dungeon_depth = 1
         else:
             self.dungeon_depth = 1
@@ -1202,7 +1206,7 @@ class WorldManager:
 
             enemy.game = game
             p_level = getattr(game.player, "level", 1) if hasattr(game, "player") else 1
-            floor_d = getattr(self, "current_floor", 1) if map_name == MAP_CRYPT else 1
+            floor_d = self.dungeon_depth if map_name == MAP_CRYPT else 1
             e_key = getattr(enemy, "asset_key", "slime")
             enemy.setup_balance(e_key, map_name, p_level, floor_d)
             enemy.sound_manager = game.sound_manager
@@ -1428,6 +1432,8 @@ class WorldManager:
                     from rpg.enemy import DroppedItem
                     drop = DroppedItem(d_info["pos"], d_info["item"], [game.visible_sprites, game.dropped_items], despawn_time=d_info["despawn_timer"])
                     drop.game = game
+                    drop.persistent_entry = d_info
+                    drop.persistent_owner = self
                     active_drops.append(d_info)
             self.persistent_dropped_items[map_name] = active_drops
 

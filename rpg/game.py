@@ -8,7 +8,7 @@ import sys
 from typing import List, Tuple, Any
 from rpg.constants import (
     STATE_MENU, STATE_PLAYING, STATE_PAUSED, STATE_GAME_OVER, STATE_VICTORY, STATE_DIALOGUE, STATE_SHOP, STATE_SETTINGS,
-    STATE_TUTORIAL, MAP_VILLAGE, MAP_FOREST, MAP_LAKE, MAP_DUNGEON, COLOR_BLACK,
+    STATE_TUTORIAL, MAP_VILLAGE, MAP_FOREST, MAP_LAKE, MAP_DUNGEON, MAP_CRYPT, COLOR_BLACK,
     SKILL_FIREBALL, SKILL_ICE_SPIKE, SKILL_HEALING, SKILL_DASH
 )
 from rpg.settings import (
@@ -336,7 +336,7 @@ class Game:
         enemies = getattr(self, "enemies", [])
 
         for enemy in enemies:
-            if not getattr(enemy, "alive", True):
+            if getattr(enemy, "hp", 1) <= 0:
                 continue
 
             # Check if enemy is actively chasing / targeting the player
@@ -357,78 +357,60 @@ class Game:
         if hasattr(self, "ui_manager") and self.ui_manager:
             self.ui_manager.close_all_panels()
 
+    def reset_run_state(self) -> None:
+        """
+        Resets every run-scoped subsystem before starting a new adventure or
+        loading a save. Global cross-run systems (Mythos, achievements,
+        bestiary) and long-lived infrastructure are preserved.
+        """
+        # Player stats, inventory, equipment, buffs and skills
+        self.player.reset_run_state()
+
+        # Core run managers (reset in place: callers may hold references)
+        self.world_manager.reset()
+        self.quest_manager.reset()
+        self.factions.reset()
+        self.npc_memory.reset()
+        self.memory_manager.reset()
+        self.reputation_manager.reset()
+
+        # Living world simulation, including scheduler/progression/director/schedules/economy
+        self.living_world.reset()
+
+        # Expansion pillars owned directly by Game
+        for manager_attr in (
+            "conspiracy_manager", "outpost_manager", "epoch_manager", "monopoly_manager",
+            "dungeon_architect", "chrono_manager", "discovery_manager",
+            "mire_manager", "leyline_manager", "pact_manager",
+        ):
+            manager = getattr(self, manager_attr, None)
+            if manager is not None and hasattr(manager, "reset"):
+                manager.reset()
+
+        self.style_scoring.reset()
+
+        # Re-link cached aliases after resets
+        self.world_state = self.living_world.world_state
+        self.ecology = self.living_world.ecology
+        self.caravans = self.living_world.caravans
+        self.nemesis_manager = self.living_world.nemesis
+        self.companion_manager = self.living_world.companions
+        self.festival_manager = self.living_world.festival
+        self.living_world.faction_war.faction_manager = self.factions
+        self.companion_sprite = None
+        self.enemies.clear()
+        self.minimap.current_map_name = ""
+
+        # UI / dialogue / transition state
+        self.dialogue_manager.close()
+        self.ui_manager.close_all_panels()
+        self.clear_transition_flags()
+
     def start_new_game(self) -> None:
         """Resets variables and loads the starting Village map."""
-        self.world_manager.boss_defeated = False
-        self.world_manager.chests_opened.clear()
+        self.reset_run_state()
 
-        # Reset player variables and state
-        self.player.level = 1
-        self.player.xp = 0
-        self.player.xp_needed = 180
-        self.player.gold = 10
-        self.player.hp = self.player.base_max_hp
-        self.player.mana = self.player.base_max_mana
-        self.player.stamina = self.player.base_max_stamina
-        self.player.state = "idle"
-        self.player.action_timer = 0.0
-        self.player.frame_index = 0.0
-        self.player.is_invincible = False
-
-        # Equip defaults
-        self.player.inventory.slots = [None] * self.player.inventory.size
-        self.player.equipment.slots = {k: None for k in self.player.equipment.slots}
-        self.player.add_starter_items()
-        self.player.equipment.recalculate_player_stats(self.player)
-
-        self.player.skill_manager = type(self.player.skill_manager)()  # Fresh skills
-        self.player.skill_manager.check_unlocks(self.player.level)
-
-        # Reset quests
-        self.quest_manager = type(self.quest_manager)()
-        self.quest_manager.event_bus = self.event_bus
-
-        # Reset achievements, bestiary, factions, memories, reputation, and npc_memory for new adventure
-        if hasattr(self, "achievement_manager") and hasattr(self.achievement_manager, "reset"):
-            self.achievement_manager.reset()
-        if hasattr(self, "bestiary_manager") and hasattr(self.bestiary_manager, "reset"):
-            self.bestiary_manager.reset()
-        if hasattr(self, "memory_manager") and hasattr(self.memory_manager, "reset"):
-            self.memory_manager.reset()
-        if hasattr(self, "reputation_manager") and hasattr(self.reputation_manager, "reset"):
-            self.reputation_manager.reset()
-        if hasattr(self, "factions"):
-            if hasattr(self.factions, "reset"):
-                self.factions.reset()
-            else:
-                self.factions = FactionManager()
-                self.factions.register_event_listeners(self.event_bus)
-        if hasattr(self, "npc_memory"):
-            if hasattr(self.npc_memory, "reset"):
-                self.npc_memory.reset()
-            else:
-                self.npc_memory = NPCMemoryManager()
-                self.npc_memory.register_event_listeners(self.event_bus)
-        if hasattr(self, "living_world"):
-            if hasattr(self.living_world, "reset"):
-                self.living_world.reset()
-            else:
-                from rpg.living_world import LivingWorldManager
-                self.living_world = LivingWorldManager(self.event_bus)
-                self.living_world.game_reference = self
-            self.world_state = self.living_world.world_state
-            if hasattr(self, "factions"):
-                self.living_world.faction_war.faction_manager = self.factions
-            self.nemesis_manager = self.living_world.nemesis
-            self.companion_manager = self.living_world.companions
-            self.festival_manager = self.living_world.festival
-            self.companion_sprite = None
-        if hasattr(self, "pact_manager") and hasattr(self.pact_manager, "reset"):
-            self.pact_manager.reset()
-        if hasattr(self, "mire_manager") and hasattr(self.mire_manager, "reset"):
-            self.mire_manager.reset()
-        if hasattr(self, "leyline_manager") and hasattr(self.leyline_manager, "reset"):
-            self.leyline_manager.reset()
+        # Re-apply cross-run Mythos inheritance after the reset
         if hasattr(self, "mythos_reader"):
             self.mythos_reader.apply_historical_world_buffs()
             self.mythos_reader.inject_legend_into_dialogue_manager(self.dialogue_manager)
@@ -469,8 +451,8 @@ class Game:
         1. Player ALWAYS respawns at MAP_VILLAGE.
         2. Un-equipped inventory items drop at the death location (death_pos in death_map)
            with a 300s (5-minute) despawn timer (Minecraft-style).
-        3. XP Penalty: -25% of current level XP requirement (minimum 0).
-        4. Gold Penalty: -30% of current Gold (dropped on floor at death_pos).
+        3. XP Penalty: -25% of current level XP requirement (minimum 0). Permanent.
+        4. Gold Penalty: -30% of current Gold. Permanent, not recoverable.
         5. Equipped gear, quests, map exploration, chests, boss kills, and world simulation stay intact.
         """
         import random
@@ -505,19 +487,6 @@ class Game:
 
         player.xp = max(0, player.xp - xp_loss)
         player.gold = max(0, player.gold - gold_loss)
-
-        # Store gold coins stack on ground if gold was lost
-        if gold_loss > 0:
-            from rpg.items import create_item, Item
-            gold_item = create_item("Gold Coins", gold_loss)
-            if not gold_item:
-                gold_item = Item("Gold Coins", "material", quantity=gold_loss)
-            scatter_offset = (death_pos[0] + random.uniform(-14.0, 14.0), death_pos[1] + random.uniform(-14.0, 14.0))
-            self.world_manager.persistent_dropped_items[death_map].append({
-                "pos": scatter_offset,
-                "item": gold_item,
-                "despawn_timer": 300.0
-            })
 
         # 3. Restore Player Vitals & State Machine
         player.state = "idle"
@@ -1225,6 +1194,10 @@ class Game:
                 # Fade transition flash
                 self.effects_manager.trigger_flash((255, 255, 255), 300)
                 self.sound_manager.play_sound("magic")
+
+                # Descending deeper into the endless crypt
+                if target == MAP_CRYPT and self.world_manager.current_map_name == MAP_CRYPT:
+                    self.world_manager.dungeon_depth += 1
 
                 # Load Map
                 self.world_manager.load_map(target, self.player, portal_spawn=True, portal_coord=spawn_coords)

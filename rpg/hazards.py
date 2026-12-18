@@ -107,7 +107,7 @@ class HazardTile(BaseSprite):
                 self._trigger_cooldown(id(player))
 
         # Check enemy collisions
-        for enemy in self.game.enemies:
+        for enemy in list(self.game.enemies):
             if enemy.hp > 0 and self.hitbox.colliderect(enemy.hitbox):
                 if self._can_trigger(id(enemy)):
                     self._apply_to_entity(enemy, is_player=False)

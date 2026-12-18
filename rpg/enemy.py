@@ -26,6 +26,8 @@ class DroppedItem(BaseSprite):
         self.item = item
         self.game = None  # Bound on spawning
         self.despawn_timer = despawn_time
+        self.persistent_entry = None  # Dict entry in WorldManager.persistent_dropped_items (death loot)
+        self.persistent_owner = None  # WorldManager owning the registry
 
         # Procedural icon representation
         self.base_image = pygame.transform.scale(item.icon, (24, 24))
@@ -37,11 +39,25 @@ class DroppedItem(BaseSprite):
         self.pickup_radius = 90.0
         self.magnet_speed = 220.0
 
+    def _release_persistent_entry(self) -> None:
+        """Removes this drop from the world's persistent registry once it is gone."""
+        if self.persistent_entry is not None and self.persistent_owner is not None:
+            registry = getattr(self.persistent_owner, "persistent_dropped_items", {})
+            for entries in registry.values():
+                if self.persistent_entry in entries:
+                    entries.remove(self.persistent_entry)
+                    break
+        self.persistent_entry = None
+        self.persistent_owner = None
+
     def update(self, dt: float) -> None:
         """Applies hover bounce, despawn timer, and pulls towards player if nearby."""
         if self.despawn_timer > 0:
             self.despawn_timer -= dt
+            if self.persistent_entry is not None:
+                self.persistent_entry["despawn_timer"] = max(0.0, self.despawn_timer)
             if self.despawn_timer <= 0:
+                self._release_persistent_entry()
                 self.kill()
                 return
 
@@ -68,9 +84,12 @@ class DroppedItem(BaseSprite):
 
 
         if dist < self.pickup_radius:
-            # Pull towards player
-            dir_vec = to_player.normalize()
-            self.pos += dir_vec * self.magnet_speed * dt
+            # Pull towards player (guard against a zero-length vector)
+            if dist > 0.001:
+                dir_vec = to_player.normalize()
+                self.pos += dir_vec * self.magnet_speed * dt
+            else:
+                dir_vec = pygame.math.Vector2(1, 0)
             self.rect.center = (int(self.pos.x), int(self.pos.y) + int(y_offset))
             self.hitbox.center = self.rect.center
 
@@ -83,6 +102,7 @@ class DroppedItem(BaseSprite):
                     DamageNumber(player.rect.center, f"+ {self.item.name} x{self.item.quantity}", (60, 200, 80), [self.game.ui_sprites], size=16)
                     # Trigger inventory quest check
                     self.game.quest_manager.handle_inventory_change(player.inventory)
+                    self._release_persistent_entry()
                     self.kill()
                 else:
                     # Inventory full
@@ -395,6 +415,12 @@ class Enemy(BaseSprite):
         # Visual particles splash
         if getattr(self.game, "particles", None):
             self.game.particles.create_kill_splash(self.rect.center)
+
+        # Remove from the active enemy registry so corpses do not linger forever
+        enemies = getattr(self.game, "enemies", None)
+        if enemies is not None and self in enemies:
+            enemies.remove(self)
+
         self.kill()
 
     def update(self, dt: float) -> None:
@@ -488,6 +514,8 @@ class Enemy(BaseSprite):
             curr_speed = self.speed
             if self.slow_timer > 0:
                 curr_speed *= self.slow_multiplier
+            if getattr(self, "game", None) and hasattr(self.game, "weather"):
+                curr_speed *= self.game.weather.get_combat_modifiers().get("speed_mult", 1.0)
 
             self.velocity = self.move_dir * curr_speed
 

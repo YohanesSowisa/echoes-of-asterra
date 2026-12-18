@@ -66,6 +66,19 @@ class WorldScheduler:
         self._last_minute: int = int((self.time_accumulator / max(1.0, DAY_LENGTH_SECONDS)) * 24.0 * 60.0)
         self._last_hour: int = int((self.time_accumulator / max(1.0, DAY_LENGTH_SECONDS)) * 24.0)
 
+    def reset(self) -> None:
+        """Restores the calendar clock to a fresh run while preserving tick subscribers."""
+        self.time_accumulator = (6.0 / 24.0) * DAY_LENGTH_SECONDS
+        self.total_real_seconds = 0.0
+        self.day = 1
+        self.season_index = 0
+        self.year = 1
+        self.total_minutes = 0
+        self.total_hours = 6
+        self.tick_counts = {key: 0 for key in self.tick_counts}
+        self._last_minute = int((self.time_accumulator / max(1.0, DAY_LENGTH_SECONDS)) * 24.0 * 60.0)
+        self._last_hour = int((self.time_accumulator / max(1.0, DAY_LENGTH_SECONDS)) * 24.0)
+
     @property
     def time_of_day(self) -> float:
         """Returns current in-game hour (0.0 to 24.0)."""

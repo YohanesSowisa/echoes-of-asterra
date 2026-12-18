@@ -67,6 +67,12 @@ class QuestManager:
         self.tracked_quest_id: Optional[str] = None
         self._initialize_quests()
 
+    def reset(self) -> None:
+        """Rebuilds the quest database and clears tracking for a fresh run."""
+        self.quests = {}
+        self.tracked_quest_id = None
+        self._initialize_quests()
+
     def _initialize_quests(self) -> None:
         """Creates the initial game quests."""
         # 1. Main Quest: Echoes of Asterra

@@ -35,6 +35,8 @@ class MockWeather:
         self.state = weather_type
     def change_weather(self, weather_type: str):
         self.state = weather_type
+    def get_combat_modifiers(self):
+        return {"fire_mult": 1.0, "ice_mult": 1.0, "lightning_mult": 1.0, "speed_mult": 1.0, "vision_mult": 1.0, "ice_duration_bonus": 0.0}
 
 
 class MockInput:

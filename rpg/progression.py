@@ -140,6 +140,10 @@ class ProgressionManager:
         self.event_bus: Optional[EventBus] = None
         self.regions: Dict[str, RegionProfile] = self._build_default_region_profiles()
 
+    def reset(self) -> None:
+        """Rebuilds all region profiles to their default lock/mastery state."""
+        self.regions = self._build_default_region_profiles()
+
     def register_event_listeners(self, event_bus: EventBus) -> None:
         self.event_bus = event_bus
         event_bus.subscribe("day_changed", self._on_day_changed)

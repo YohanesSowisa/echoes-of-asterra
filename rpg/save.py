@@ -13,11 +13,45 @@ logger = logging.getLogger("SaveSystem")
 
 from rpg.paths import get_saves_dir, get_save_file_path
 
-SAVE_SCHEMA_VERSION = 8
+SAVE_SCHEMA_VERSION = 9
 
 
 def get_save_path(slot: int) -> str:
     return get_save_file_path(f"savegame_{slot}.json")
+
+
+def _serialize_item(item: Any) -> Optional[Dict[str, Any]]:
+    """Serializes an Item instance into a JSON-safe dictionary."""
+    if not item:
+        return None
+    return {
+        "name": item.name,
+        "qty": item.quantity,
+        "rarity": item.rarity,
+        "stats": item.stats,
+        "sockets": getattr(item, "sockets", 0),
+        "socketed_runes": getattr(item, "socketed_runes", []),
+        "affixes": getattr(item, "affixes", []),
+    }
+
+
+def _deserialize_item(info: Optional[Dict[str, Any]]) -> Any:
+    """Rebuilds an Item instance from a serialized dictionary."""
+    if not info:
+        return None
+    item_obj = create_item(info["name"], info.get("qty", 1), roll_equipment_affixes=False)
+    if item_obj:
+        if "rarity" in info:
+            item_obj.rarity = info["rarity"]
+        if "stats" in info:
+            item_obj.stats = info["stats"]
+        if "sockets" in info:
+            item_obj.sockets = info["sockets"]
+        if "socketed_runes" in info:
+            item_obj.socketed_runes = info["socketed_runes"]
+        if "affixes" in info:
+            item_obj.affixes = info["affixes"]
+    return item_obj
 
 
 def migrate_save(data: Dict[str, Any]) -> Dict[str, Any]:
@@ -220,6 +254,13 @@ def migrate_save(data: Dict[str, Any]) -> Dict[str, Any]:
         if "living_world" in data and isinstance(data["living_world"], dict):
             data["living_world"].setdefault("outposts", {})
 
+    if version < 9:
+        # Schema v9: XP requirement and quick-slot hotbar bindings
+        p = data.get("player")
+        if isinstance(p, dict):
+            p.setdefault("xp_needed", int(180 * max(1, p.get("level", 1)) ** 1.5))
+            p.setdefault("quick_slots", {})
+
     # Upgrade schema version
     data["save_schema_version"] = SAVE_SCHEMA_VERSION
 
@@ -355,19 +396,6 @@ class SaveSystem:
         
         try:
             # 1. Player Info
-            def _serialize_item(item):
-                if not item:
-                    return None
-                return {
-                    "name": item.name,
-                    "qty": item.quantity,
-                    "rarity": item.rarity,
-                    "stats": item.stats,
-                    "sockets": getattr(item, "sockets", 0),
-                    "socketed_runes": getattr(item, "socketed_runes", []),
-                    "affixes": getattr(item, "affixes", []),
-                }
-
             inventory_list = [_serialize_item(item) for item in player.inventory.slots]
             equipment_dict = {slot: _serialize_item(item) for slot, item in player.equipment.slots.items()}
 
@@ -376,6 +404,7 @@ class SaveSystem:
                 "save_date": now,
                 "level": player.level,
                 "xp": player.xp,
+                "xp_needed": player.xp_needed,
                 "gold": player.gold,
                 "hp": player.hp,
                 "mana": player.mana,
@@ -396,6 +425,7 @@ class SaveSystem:
                 "waterstrider_timer": getattr(player, "waterstrider_timer", 0.0),
                 "cleansing_draught_timer": getattr(player, "cleansing_draught_timer", 0.0),
                 "leyline_surge_timer": getattr(player, "leyline_surge_timer", 0.0),
+                "quick_slots": {str(k): v for k, v in player.inventory.quick_slots.items()},
             }
 
             # 2. Quest Progress
@@ -412,7 +442,19 @@ class SaveSystem:
                 "chests_opened": world_manager.chests_opened,
                 "boss_defeated": world_manager.boss_defeated,
                 "leviathan_defeated": getattr(world_manager, "leviathan_defeated", False),
-                "activated_waypoints": list(world_manager.activated_waypoints)
+                "activated_waypoints": list(world_manager.activated_waypoints),
+                "dungeon_depth": world_manager.dungeon_depth,
+                "persistent_dropped_items": {
+                    map_name: [
+                        {
+                            "pos": list(entry["pos"]),
+                            "item": _serialize_item(entry["item"]),
+                            "despawn_timer": entry.get("despawn_timer", 0.0),
+                        }
+                        for entry in entries
+                    ]
+                    for map_name, entries in world_manager.persistent_dropped_items.items()
+                }
             }
 
             # Combine
@@ -500,6 +542,11 @@ class SaveSystem:
 
             save_payload = migrate_save(raw_payload)
 
+            # Reset all run-scoped systems before applying the save (global systems are preserved)
+            game = getattr(player, "game", None)
+            if game is not None and hasattr(game, "reset_run_state"):
+                game.reset_run_state()
+
             player_data = save_payload["player"]
             quest_data = save_payload["quests"]
             world_data = save_payload["world"]
@@ -507,6 +554,7 @@ class SaveSystem:
             # --- Restore Player Properties ---
             player.level = player_data["level"]
             player.xp = player_data["xp"]
+            player.xp_needed = player_data.get("xp_needed", int(180 * max(1, player.level) ** 1.5))
             player.gold = player_data["gold"]
             player.base_max_hp = player_data["base_max_hp"]
             player.base_max_mana = player_data["base_max_mana"]
@@ -515,30 +563,6 @@ class SaveSystem:
             player.base_magic = player_data["base_magic"]
             player.base_speed = player_data["base_speed"]
             player.base_crit = player_data["base_crit"]
-            
-            # Position & Map transitions
-            player.pos.x = player_data["pos_x"]
-            player.pos.y = player_data["pos_y"]
-            player.hitbox.center = (int(player.pos.x), int(player.pos.y))
-            player.rect.center = player.hitbox.center
-
-            # --- Rebuild Inventory & Equipment Helper ---
-            def _deserialize_item(info):
-                if not info:
-                    return None
-                item_obj = create_item(info["name"], info.get("qty", 1), roll_equipment_affixes=False)
-                if item_obj:
-                    if "rarity" in info:
-                        item_obj.rarity = info["rarity"]
-                    if "stats" in info:
-                        item_obj.stats = info["stats"]
-                    if "sockets" in info:
-                        item_obj.sockets = info["sockets"]
-                    if "socketed_runes" in info:
-                        item_obj.socketed_runes = info["socketed_runes"]
-                    if "affixes" in info:
-                        item_obj.affixes = info["affixes"]
-                return item_obj
 
             # --- Rebuild Inventory Slots ---
             player.inventory.slots = [None] * player.inventory.size
@@ -551,6 +575,13 @@ class SaveSystem:
                         item_obj = _deserialize_item(item_info)
                     if item_obj:
                         player.inventory.slots[idx] = item_obj
+
+            # --- Restore Quick-Slot Hotbar Bindings ---
+            for slot_key, item_name in player_data.get("quick_slots", {}).items():
+                try:
+                    player.inventory.quick_slots[int(slot_key)] = item_name
+                except (TypeError, ValueError):
+                    continue
 
             # --- Rebuild Equipment Slots ---
             player.equipment.slots = {k: None for k in player.equipment.slots}
@@ -623,10 +654,6 @@ class SaveSystem:
                     player.game.tutorial_flags = set(save_payload["tutorial_flags"])
                 if "difficulty_profile" in save_payload and hasattr(player.game, "difficulty_profile"):
                     player.game.difficulty_profile = save_payload["difficulty_profile"]
-                if "achievements" in save_payload and hasattr(player.game, "achievement_manager"):
-                    player.game.achievement_manager.from_dict(save_payload["achievements"])
-                if "bestiary" in save_payload and hasattr(player.game, "bestiary_manager"):
-                    player.game.bestiary_manager.from_dict(save_payload["bestiary"])
                 if "nemesis" in save_payload and hasattr(player.game, "nemesis_manager"):
                     player.game.nemesis_manager.from_dict(save_payload["nemesis"])
                 if "companions" in save_payload and hasattr(player.game, "companion_manager"):
@@ -655,10 +682,43 @@ class SaveSystem:
                     player.game.discovery_manager.from_dict(save_payload["discovery"])
 
 
+            # --- Restore persistent death loot before the map spawns it ---
+            world_manager.persistent_dropped_items = {}
+            for map_name, entries in world_data.get("persistent_dropped_items", {}).items():
+                restored_entries = []
+                for entry in entries:
+                    item_obj = _deserialize_item(entry.get("item"))
+                    if item_obj is None:
+                        continue
+                    restored_entries.append({
+                        "pos": tuple(entry.get("pos", (0.0, 0.0))),
+                        "item": item_obj,
+                        "despawn_timer": float(entry.get("despawn_timer", 0.0)),
+                    })
+                world_manager.persistent_dropped_items[map_name] = restored_entries
+
             # --- Map Transition ---
             target_map = player_data["current_map"]
-            world_manager.load_map(target_map, player, portal_spawn=False)
-            
+            from rpg.constants import MAP_CRYPT
+            saved_depth = max(1, int(world_data.get("dungeon_depth", 1)))
+            world_manager.load_map(
+                target_map, player, portal_spawn=False,
+                dungeon_depth=saved_depth if target_map == MAP_CRYPT else None
+            )
+
+            # Restore the exact saved position unless it now lands inside a solid tile
+            saved_x = float(player_data.get("pos_x", player.pos.x))
+            saved_y = float(player_data.get("pos_y", player.pos.y))
+            probe = player.hitbox.copy()
+            probe.center = (int(saved_x), int(saved_y))
+            from rpg.collision import CollisionSystem
+            solids = CollisionSystem.get_nearby_solids(probe, world_manager.current_map_grid, 48)
+            if not CollisionSystem.check_tile_collision(probe, solids):
+                player.pos.x = saved_x
+                player.pos.y = saved_y
+                player.hitbox.center = (int(saved_x), int(saved_y))
+                player.rect.center = player.hitbox.center
+
             print(f"Save: Successfully loaded game state from {filename}.")
             return True
 

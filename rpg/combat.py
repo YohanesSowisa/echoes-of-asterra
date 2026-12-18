@@ -425,7 +425,7 @@ class Projectile(BaseSprite):
         
         if is_player_attacker:
             # Check hits on enemies
-            for enemy in self.game.enemies:
+            for enemy in list(self.game.enemies):
                 if enemy.hp > 0 and self.hitbox.colliderect(enemy.hitbox):
                     # Execute hit
                     if CombatSystem.execute_hit(self.attacker, enemy, [self.game.ui_sprites], is_magic=self.is_magic):

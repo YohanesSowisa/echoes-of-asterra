@@ -65,26 +65,26 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 
 ## 3. P1 — Bug Fungsional Mayor
 
-### [ ] P1-1 · Save/Load tidak memulihkan posisi dan XP requirement
+### [x] P1-1 · Save/Load tidak memulihkan posisi dan XP requirement
 
 - **Bukti:** `rpg/save.py:520-523` memulihkan posisi, lalu `rpg/save.py:660` memanggil `world_manager.load_map(...)` yang menimpa posisi dengan spawn default map (`rpg/world.py:810-818`).
 - **Verifikasi:** simpan di `(777, 555)` pada Forest → load → pemain di `(960, 720)`.
 - **Bukti tambahan:** `xp_needed` tidak disimpan/dipulihkan. Load save level 5 ke sesi level 1 menyisakan `xp_needed = 180`, seharusnya `180 * 5^1.5 = 2012`.
 - **Perbaikan:** restore posisi setelah `load_map` (atau kirim lewat `portal_coord`), dan hitung/simpan `xp_needed`.
 
-### [ ] P1-2 · Manager tidak di-reset saat load save
+### [x] P1-2 · Manager tidak di-reset saat load save
 
 - **Bukti:** banyak `from_dict` langsung `return` bila data kosong, mis. `rpg/conspiracy.py:489-492`, `rpg/outpost.py:411-414`, `rpg/monopoly.py:139-141`.
 - **Dampak:** loading save lama (atau payload tanpa key tertentu) meninggalkan state dari run sebelumnya di memori.
 - **Perbaikan:** definisikan kontrak `reset()` untuk semua manager, panggil sebelum `from_dict` saat load; tutup panel UI dan bersihkan flag transisi.
 
-### [ ] P1-3 · New Game mewarisi state run lama
+### [x] P1-3 · New Game mewarisi state run lama
 
 - **Bukti/verifikasi:** setelah `start_new_game()`: hari scheduler tetap `7`, waypoint `forest` tetap aktif, quick slot tetap "Asterra Sword", cooldown potion tetap `2.5`, outpost tetap ada, region tetap `UNLOCKED`.
 - **Penyebab:** `rpg/game.py:360-464` hanya me-reset sebagian manager; `LivingWorldManager.reset` (`rpg/living_world.py:236-263`) tidak me-reset `scheduler`, `progression`, `director`, `schedules`; `conspiracy`, `outpost`, `epochs`, `monopoly`, `dungeon_architect`, `chrono`, `discovery` tidak di-reset sama sekali. `persistent_dropped_items` dan `activated_waypoints` juga tidak dibersihkan.
 - **Perbaikan:** satu `reset_all()` terpusat atau loop atas registry manager yang punya `reset()`, dengan pengecualian sistem global (Mythos, achievements, bestiary — Q1+Q2).
 
-### [ ] P1-4 · Loot kematian bisa di-duplikasi; gold kematian tidak pernah benar-benar dipulihkan
+### [x] P1-4 · Loot kematian bisa di-duplikasi; gold kematian tidak pernah benar-benar dipulihkan
 
 - **Bukti:** `respawn_player` menjatuhkan `"Gold Coins"` sebagai **material** (`rpg/game.py:512-520`; definisi `rpg/items.py:372`). Saat diambil, item masuk inventory sebagai material, bukan kembali menjadi `player.gold`.
 - **Keputusan Q14:** gold dan XP hilang **permanen**. Maka drop `Gold Coins` dihapus; cukup kurangi `player.gold`, perbarui docstring `respawn_player` dan teks layar Game Over agar menyatakan penalti permanen.
@@ -93,14 +93,14 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 - **Perbaikan:** hapus drop gold; untuk item inventory, despawn timer dipersist dan dikurangi, entri dihapus saat pickup/despawn.
 - **Test baru:** item tidak respawn setelah pickup; timer despawn berkurang antar load map; gold tidak bertambah dari drop.
 
-### [ ] P1-5 · Cuaca tertukar: hujan tidak muncul, kabut malah menurunkan hujan
+### [x] P1-5 · Cuaca tertukar: hujan tidak muncul, kabut malah menurunkan hujan
 
 - **Bukti:** `rpg/weather.py:284-289` cabang `WEATHER_RAIN` hanya menangani petir; `rpg/weather.py:295-319` cabang `WEATHER_FOG` men-spawn `RainStreak` dan `RainRipple`.
 - **Verifikasi:** `rain` → 0 partikel; `fog` → 128 partikel (`RainStreak`, `RainRipple`).
 - **Bukti tambahan:** `speed_mult` salju -15% (`rpg/weather.py:449-457`) tidak pernah diterapkan ke pergerakan pemain; hanya `vision_mult` yang dipakai AI.
 - **Perbaikan:** tukar logika spawn ke cabang yang benar; terapkan `speed_mult` di `Player`/`Enemy`.
 
-### [ ] P1-6 · Enemy mati tidak pernah dibuang dari `game.enemies`
+### [x] P1-6 · Enemy mati tidak pernah dibuang dari `game.enemies`
 
 - **Bukti:** `game.enemies` adalah list biasa (`rpg/game.py:157`) dan hanya di-`clear()` saat ganti map (`rpg/world.py:790`). `Enemy.die()` memanggil `self.kill()` untuk sprite group, bukan list.
 - **Verifikasi:** setelah enemy di-kill, `e in game.enemies` tetap `True`.
@@ -108,7 +108,7 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 - **Dampak 2:** memori bocor dan loop per frame membesar selama sesi map.
 - **Perbaikan:** hapus dari list saat mati (atau ubah ke `pygame.sprite.Group`), dan cek `hp > 0` di `is_save_allowed`.
 
-### [ ] P1-7 · Kedalaman Crypt tidak konsisten dan scaling lantai mati
+### [x] P1-7 · Kedalaman Crypt tidak konsisten dan scaling lantai mati
 
 - **Bukti:** `load_map` menaikkan `dungeon_depth` setiap kali map `crypt` dimuat berikutnya (`rpg/world.py:766-773`). Masuk crypt dua kali → depth 2; save/load di dalam crypt → depth 3.
 - **Bukti tambahan:** `dungeon_depth` tidak ada di save payload, jadi load dari sesi baru kembali ke lantai 1.

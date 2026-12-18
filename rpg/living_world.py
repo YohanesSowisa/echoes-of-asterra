@@ -235,8 +235,16 @@ class LivingWorldManager:
 
     def reset(self) -> None:
         """Resets all living world subsystems for a fresh game session."""
+        if hasattr(self, "scheduler") and hasattr(self.scheduler, "reset"):
+            self.scheduler.reset()
         if hasattr(self, "world_state") and hasattr(self.world_state, "reset"):
             self.world_state.reset()
+        if hasattr(self, "progression") and hasattr(self.progression, "reset"):
+            self.progression.reset()
+        if hasattr(self, "director") and hasattr(self.director, "reset"):
+            self.director.reset()
+        if hasattr(self, "schedules") and hasattr(self.schedules, "reset"):
+            self.schedules.reset()
         if hasattr(self, "economy") and hasattr(self.economy, "reset"):
             self.economy.reset()
         if hasattr(self, "caravans") and hasattr(self.caravans, "reset"):
