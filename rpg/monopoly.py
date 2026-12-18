@@ -3,7 +3,7 @@ Echoes of Asterra - Sovereign Guilds & The Continental Monopoly System (Pillar #
 Manages resource deeds, commodity extraction, the player's Guild Warehouse stockpile,
 and market supply bulk liquidations.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Dict, List, Any, Optional, Tuple
 from rpg.events import EventBus
 

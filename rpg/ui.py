@@ -2555,7 +2555,6 @@ class UIManager:
             for entry in history[:10]:
                 p_name = entry.get("priority", "LOW")
                 msg = entry.get("message", "")
-                cat = entry.get("category", "general")
                 c_val = entry.get("color", (220, 220, 230))
 
                 row_rect = pygame.Rect(qx + 12, curr_y - 2, qw - 24, 28)
@@ -3311,7 +3310,6 @@ class UIManager:
             elif p_state == "slot_actions":
                 px = SCREEN_WIDTH // 2 - 200
                 py = SCREEN_HEIGHT // 2 - 180
-                meta = self.slots_meta.get(self.selected_slot_idx + 1, {"exists": False})
                 opts = self.pause_slot_actions
 
                 for idx, opt in enumerate(opts):

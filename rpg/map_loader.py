@@ -820,8 +820,3 @@ def _rand_pixel_pos(w: int, h: int, allowed_tile: str = "grass", grid: List[List
         return (c * TILE_SIZE + TILE_SIZE // 2, r * TILE_SIZE + TILE_SIZE // 2)
 
     return (w // 2 * TILE_SIZE, h // 2 * TILE_SIZE)
-
-# Inline math fast calculations
-def math_sin(rad: float) -> float:
-    import math
-    return math.sin(rad)

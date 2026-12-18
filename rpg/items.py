@@ -488,20 +488,6 @@ ITEM_DATABASE: Dict[str, Dict[str, Any]] = {
         "stats": {},
         "description": "Sturdy quarried stone used for crafting and dungeon architectural construction."
     },
-    "Luminescent Spore": {
-        "item_type": ITEM_MATERIAL,
-        "rarity": RARITY_UNCOMMON,
-        "max_stack": 50,
-        "stats": {"magic": 3},
-        "description": "Bioluminescent fungal spores harvested from the Sunken Mire and deep crypts."
-    },
-    "luminescent_spore": {
-        "item_type": ITEM_MATERIAL,
-        "rarity": RARITY_UNCOMMON,
-        "max_stack": 50,
-        "stats": {"magic": 3},
-        "description": "Bioluminescent fungal spores harvested from the Sunken Mire and deep crypts."
-    },
     "festive_honey_bread": {
         "item_type": ITEM_FOOD,
         "rarity": RARITY_UNCOMMON,

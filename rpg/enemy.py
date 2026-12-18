@@ -1588,11 +1588,3 @@ class AeonSentinel(Enemy):
             if hasattr(self.game, "event_bus") and self.game.event_bus:
                 self.game.event_bus.emit("aeon_sentinel_defeated", boss_name=self.name)
         super().die()
-
-
-# Fast math helpers
-def math_sin(rad: float) -> float:
-    import math
-    return math.sin(rad)
-
-

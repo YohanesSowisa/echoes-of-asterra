@@ -4,7 +4,6 @@ Manages separated Global Reputation, NPC Personal Relationships, and Faction Rep
 Calculates Social Recognition Tiers and generates Emergent Player Titles dynamically from memories.
 Persists records to rpg/saves/social_reputation.json.
 """
-import os
 from typing import Dict, List, Any, Optional
 
 from rpg.events import EventBus

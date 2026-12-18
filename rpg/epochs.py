@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Set, Tuple, Optional, Any
 from collections import deque
 
-from rpg.settings import GRID_WIDTH, GRID_HEIGHT, TILE_SIZE
+from rpg.settings import TILE_SIZE
 from rpg.events import EventBus
 
 EPOCH_DEFAULT = "standard"

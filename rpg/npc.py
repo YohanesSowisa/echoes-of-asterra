@@ -59,8 +59,24 @@ class NPC(BaseSprite):
         return self.show_indicator
 
     def interact(self) -> None:
-        """Triggered when the player presses interact key while nearby. Overridden by child classes."""
-        pass
+        """Opens a generic chat for plain villagers/guards (subclasses override with richer dialogue)."""
+        if not self.game:
+            return
+        short_id = self.name.lower().replace(" ", "_")
+        if not self.on_interact_start(short_id):
+            return
+
+        self.game.dialogue_manager.close()
+        node_id = f"generic_{short_id}"
+        node = DialogueNode(
+            node_id,
+            self.name,
+            "Asterra's roads are long, traveler. Rest a moment and share the news.",
+            [DialogueChoice("Farewell.", None)]
+        )
+        self.game.dialogue_manager.add_node(node)
+        self.game.dialogue_manager.start_dialogue(node_id)
+        self.game.game_state = STATE_DIALOGUE
 
     def on_interact_start(self, npc_short_id: str) -> bool:
         """Emits npc_talked event, evaluates discovery leads, and checks friendship level."""
@@ -340,8 +356,8 @@ class NPC(BaseSprite):
                     self.game.dialogue_manager.close()
 
                 choices.append(DialogueChoice(f"⚔️ [PARTY] \"Join my party for adventure, {comp.name}!\"", None, do_join))
-                choices.append(DialogueChoice(f"🗺️ [EXPEDITION] Send on Forest Scout Expedition (1 Day)", None, do_exp_forest))
-                choices.append(DialogueChoice(f"🗺️ [EXPEDITION] Send on Cave Mining Expedition (2 Days)", None, do_exp_cave))
+                choices.append(DialogueChoice("🗺️ [EXPEDITION] Send on Forest Scout Expedition (1 Day)", None, do_exp_forest))
+                choices.append(DialogueChoice("🗺️ [EXPEDITION] Send on Cave Mining Expedition (2 Days)", None, do_exp_cave))
             else:
                 choices.append(DialogueChoice(f"🗺️ [EXPEDITION] Away on {comp.expedition.zone.title()} expedition ({comp.expedition.days_remaining}d left)", None))
 

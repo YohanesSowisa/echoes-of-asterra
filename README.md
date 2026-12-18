@@ -1,6 +1,6 @@
-# Echoes of Asterra — Living World Action RPG (`v2.2.9`)
+# Echoes of Asterra — Living World Action RPG (`v2.2.10`)
 
-> 🏷️ **Version**: `v2.2.9` (Reachable Quests, Persistent Settings & Storage Hardening)
+> 🏷️ **Version**: `v2.2.10` (Code Hygiene: Imports, Item Data & Documentation)
 > 🧪 **Automated Tests**: **446 / 446 Tests Passing (100% Green)** (415 Unit/Soak/Integration Tests + 17 Dynamic Lead Tests + 14 Cross-Module Audit Tests)
 > 📘 **Dokumen Serah Terima AI / Developer**: Lihat [handover.md](handover.md) untuk panduan arsitektur & kelanjutan proyek di sesi chat baru.
 > 📜 **Histori Log Pembaruan**: Lihat [update_logs.md](update_logs.md) untuk riwayat lengkap penambahan fitur & perbaikan bug.
@@ -119,7 +119,7 @@ Echoes of Asterra supports 3 distinct execution environments. All player save da
 
 ### 1. Jalur A: Desktop/Terminal (Python Native)
 The standard developer and desktop approach running locally on your OS.
-1. **Ensure Python 3.12+ is installed.**
+1. **Ensure Python 3.10+ is installed** (CI verifies on Python 3.11).
 2. **Install dependencies:**
    ```bash
    pip install -r requirements.txt

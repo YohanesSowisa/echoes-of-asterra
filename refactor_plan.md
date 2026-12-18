@@ -260,14 +260,14 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 ### 5.1 Struktur & maintainability
 
 - [ ] **P3-1** File raksasa: `rpg/ui.py` 4085 baris, `rpg/enemy.py` 1555, `rpg/world.py` 1414, `rpg/game.py` 1367. Pecah per tanggung jawab. **Keputusan Q13 = A:** dikerjakan setelah P0–P2 selesai, satu modul per batch.
-- [ ] **P3-2** 159 temuan pyflakes (mayoritas unused import). Contoh produksi: `rpg/save.py:14`, `rpg/companion.py:13`, `rpg/festival.py:15`, `rpg/epochs.py:15`.
-- [ ] **P3-3** Key duplikat di `ITEM_DATABASE`: `"Luminescent Spore"`/`"luminescent_spore"` didefinisikan dua kali dengan rarity/stats berbeda; definisi kedua menimpa yang pertama (`rpg/items.py`).
-- [ ] **P3-4** Dua implementasi sorting inventory: `auto_sort` (`rpg/inventory.py:89`) dan `sort_inventory` (`:168`) dengan urutan berbeda.
+- [ ] **P3-2** 159 temuan pyflakes (mayoritas unused import). Contoh produksi: `rpg/save.py:14`, `rpg/companion.py:13`, `rpg/festival.py:15`, `rpg/epochs.py:15`. **Status v2.2.10:** `rpg/` + `main.py` bersih (0 temuan); 94 temuan tersisa di `tests/` didefer ke Modul 5.4.
+- [x] **P3-3** Key duplikat di `ITEM_DATABASE`: `"Luminescent Spore"`/`"luminescent_spore"` didefinisikan dua kali dengan rarity/stats berbeda; definisi kedua menimpa yang pertama (`rpg/items.py`).
+- [x] **P3-4** Dua implementasi sorting inventory: `auto_sort` (`rpg/inventory.py:89`) dan `sort_inventory` (`:168`) dengan urutan berbeda.
 - [ ] **P3-5** 59 `except Exception` di `rpg/`; 3 di antaranya `pass` tanpa log (`rpg/pacts.py:658`, `rpg/companion.py:384`, `rpg/festival.py:277`).
 - [ ] **P3-6** `EventBus.emit` menelan exception dan hanya `print` (`rpg/events.py:28-35`) → bug listener tidak terlihat oleh test/telemetry. Tambahkan logging + opsi strict mode untuk test.
 - [ ] **P3-7** `Inventory.add_item` bisa partial-add lalu return False (`rpg/inventory.py:62-87`); caller seperti chest bisa kehilangan sisa stack.
 - [ ] **P3-8** Atribut yang dibaca tapi tidak pernah di-set: `enemies_in_combat`, `current_floor`, `kill_count`, `hazard_tiles`, `is_nemesis`.
-- [ ] **P3-9** Helper mati `math_sin` (`rpg/map_loader.py:813`).
+- [x] **P3-9** Helper mati `math_sin` (`rpg/map_loader.py:813`).
 - [ ] **P3-10** Tidak ada konfigurasi lint/format/typecheck/coverage.
 
 ### 5.2 Performa
@@ -292,11 +292,11 @@ Benchmark headless (Update+Draw, 180 frame): Village 2.62 ms, Forest 2.29 ms, Du
 
 ### 5.4 Dokumentasi
 
-- [ ] **P3-23** `handover.md:385` menyebut v2.2.3, sedangkan `rpg/constants.py:9` dan README menyebut v2.2.4.
-- [ ] **P3-24** `build/version.txt` berisi `0.9.3` (stale).
-- [ ] **P3-25** Versi Python tidak konsisten: README intro "3.10+", instruksi install "3.12+", CI 3.11, AGENTS.md "3.10+".
-- [ ] **P3-26** Klaim README yang belum sesuai implementasi: "snow slows movement", "fast travel via waypoints", "mutually exclusive alliance quests" (tidak bisa diakses in-game), "depth-scaling dungeon difficulty", "any town NPC spreads rumors" (NPC generik tidak punya dialog).
-- [ ] **P3-27** Klaim "420/420 tests passing" hanya benar dengan bootstrap aset; perintah standar gagal.
+- [x] **P3-23** `handover.md:385` menyebut v2.2.3, sedangkan `rpg/constants.py:9` dan README menyebut v2.2.4.
+- [x] **P3-24** `build/version.txt` berisi `0.9.3` (stale). **Catatan:** artefak Pygbag yang di-.gitignore dan diregenerasi saat build, bukan source; tidak ada aksi repo.
+- [x] **P3-25** Versi Python tidak konsisten: README intro "3.10+", instruksi install "3.12+", CI 3.11, AGENTS.md "3.10+".
+- [x] **P3-26** Klaim README yang belum sesuai implementasi: "snow slows movement", "fast travel via waypoints", "mutually exclusive alliance quests" (tidak bisa diakses in-game), "depth-scaling dungeon difficulty", "any town NPC spreads rumors" (NPC generik tidak punya dialog).
+- [x] **P3-27** Klaim "420/420 tests passing" hanya benar dengan bootstrap aset; perintah standar gagal.
 
 ---
 
@@ -440,3 +440,22 @@ Daftar: dungeon hazards, contested chest Valen, alliance quests, `npc_attacked`,
 - [ ] Tidak ada toast yang hilang karena dua NotificationManager.
 - [ ] Target desktop terverifikasi dengan `python main.py`; backlog WASM dicatat terpisah.
 - [ ] Setiap batch memperbarui `GAME_VERSION`, `update_logs.md`, `README.md`, dan `handover.md` sesuai protokol rilis di `AGENTS.md`.
+
+---
+
+## 9. Batch 5 (P3) — Pemecahan per Modul
+
+Batch 5 dikerjakan satu modul per commit, berurutan dari risiko terendah. Setiap modul wajib lulus full test suite + smoke map sebelum lanjut.
+
+| Modul | Isi | Risiko | Status |
+|---|---|---|---|
+| **5.1 Hygiene & Data Integrity** | P3-2 unused imports, P3-3 key duplikat `ITEM_DATABASE`, P3-4 satu implementasi sorting, P3-9 helper mati `math_sin`, P3-23..27 sinkronisasi dokumentasi | Rendah | [x] v2.2.10 |
+| **5.2 Error Handling & EventBus** | P3-5 audit 59 `except Exception` (log, bukan `pass`), P3-6 EventBus logging + strict mode untuk test, P3-7 `Inventory.add_item` atomik, P3-8 atribut `getattr` yang tidak pernah di-set | Sedang | [ ] |
+| **5.3 Performance: Render & Particles** | P3-11 cache surface partikel cuaca, P3-12 cache surface sprite world, P3-13 cache fade `DamageNumber`, P3-14 cache font indicator, P3-15 yield saat generation `init_assets`, P3-16 `end_sample` profiling; benchmark sebelum/sesudah | Sedang | [ ] |
+| **5.4 Test Infrastructure & Tooling** | P3-10 konfigurasi lint/format/coverage, P3-19 isolasi test per modul, P3-20 kurangi mock divergence, P3-22 ukur coverage | Sedang | [ ] |
+| **5.5 Pecah `ui.py`** | P3-1 untuk `ui.py` (4153 baris) | Tinggi | [ ] |
+| **5.6 Pecah `world.py`** | P3-1 untuk `world.py` (1487 baris) | Tinggi | [ ] |
+| **5.7 Pecah `enemy.py`** | P3-1 untuk `enemy.py` (1598 baris) | Tinggi | [ ] |
+| **5.8 Pecah `game.py`** | P3-1 untuk `game.py` (1414 baris) | Tinggi | [ ] |
+
+**Entry criteria Modul 5.1:** `pyflakes rpg main.py` = 55 temuan; `sort_inventory` tanpa pemakai; `math_sin` terdefinisi 3x dan hanya dipakai di `ai.py`; key `Luminescent Spore` didefinisikan 2x.

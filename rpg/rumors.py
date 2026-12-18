@@ -258,8 +258,8 @@ class RumorBoard:
             f"rumor_rescued_{sabotage_id}",
             "Mage Guild Envoy Rescued",
             "eldrin",
-            f"The brave champion defended Envoy Vaelin from Shadow Assassins, exposing royal signet coup ciphers!",
-            f"The hero obliterated twenty shadow ninjas in single combat to protect the high wizard!",
+            "The brave champion defended Envoy Vaelin from Shadow Assassins, exposing royal signet coup ciphers!",
+            "The hero obliterated twenty shadow ninjas in single combat to protect the high wizard!",
             is_true=True
         )
 

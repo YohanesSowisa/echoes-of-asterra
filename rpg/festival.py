@@ -8,14 +8,10 @@ With seasonal score records, tiered prizes, custom titles, and RumorBoard integr
 """
 import random
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Dict, List, Any, Optional, Tuple
 
 from rpg.events import EventBus
-from rpg.constants import (
-    COLOR_WHITE, COLOR_GOLD, COLOR_GREEN, COLOR_BLUE, COLOR_RED, COLOR_GRAY,
-    COLOR_UI_BG, COLOR_UI_BORDER, COLOR_CYAN
-)
 
 logger = logging.getLogger("FestivalSystem")
 
@@ -304,7 +300,7 @@ class FestivalManager:
                         topic=f"Champion of the {minigame_id.title()} Contest",
                         origin_npc="Dennis",
                         true_content=f"The hero achieved a staggering {score} points in the {minigame_id.title()} festival minigame!",
-                        distorted_content=f"Rumors say the hero scored over a thousand points in the festival and drank Dennis under the table!"
+                        distorted_content="Rumors say the hero scored over a thousand points in the festival and drank Dennis under the table!"
                     )
 
         return {

@@ -3,7 +3,6 @@ Echoes of Asterra - Centralized Social Memory & Decay Engine
 Records meaningful player actions, calculates memory decay relevance scores,
 subscribes to EventBus notifications, and persists records to rpg/saves/memories.json.
 """
-import os
 from dataclasses import dataclass, field
 from enum import Enum
 

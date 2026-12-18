@@ -5,7 +5,7 @@ daily toll taxation from passing trade caravans, regional stability locks,
 multi-tier outpost upgrades (Levels 1-3), Automated Courier Relays, and Continental Trade Monopoly.
 """
 import pygame
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Dict, List, Any, Optional, Tuple
 
 from rpg.settings import TILE_SIZE
@@ -517,4 +517,4 @@ class OutpostGuardNPC(NPC):
         from rpg.combat import DamageNumber
         if self.game and hasattr(self.game, "ui_sprites"):
             DamageNumber(self.rect.center, "⚔️ 'At your command!'", (200, 230, 255), [self.game.ui_sprites], size=12)
-        return f"Greetings, Commander! The roads around this outpost remain safe under our watch."
+        return "Greetings, Commander! The roads around this outpost remain safe under our watch."

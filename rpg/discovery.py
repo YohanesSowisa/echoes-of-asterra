@@ -3,9 +3,9 @@ Echoes of Asterra - Dynamic Lead & Discoverability Engine
 Coordinates contextual, diegetic pointers for all 8 Master Expansion Pillars
 and 4 isolated side quests via Notification Toasts, RumorBoard Gossip, and NPC Dialogue nodes.
 """
-from typing import Set, Dict, Any, Optional, List, Tuple
+from typing import Set, Dict, Any, Optional
 from rpg.constants import (
-    MAP_VILLAGE, MAP_FOREST, MAP_CAVE, MAP_DUNGEON, MAP_LAKE, MAP_RUINS, MAP_SUNKEN_MIRE
+    MAP_CAVE, MAP_DUNGEON, MAP_LAKE, MAP_RUINS, MAP_SUNKEN_MIRE
 )
 from rpg.epochs import EPOCH_DEFAULT
 from rpg.notification import NotificationPriority

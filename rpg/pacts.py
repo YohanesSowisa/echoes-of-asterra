@@ -716,11 +716,11 @@ class PactManager:
             if outcome == "bound":
                 topic = f"Whispers of {defn.name}"
                 true_txt = f"The Hero made an ancient covenant at {defn.altar_name} and took upon the {defn.name}."
-                dist_txt = f"Word on the street is the Hero sold their soul to dark monstrosities for unnatural power!"
+                dist_txt = "Word on the street is the Hero sold their soul to dark monstrosities for unnatural power!"
             else:
-                topic = f"Purification of the Hero"
+                topic = "Purification of the Hero"
                 true_txt = f"The Hero underwent a solemn Purification Ritual, renouncing the {defn.name}."
-                dist_txt = f"They say holy priests cleansed the Hero with blazing starfire to burn away eldritch corruption!"
+                dist_txt = "They say holy priests cleansed the Hero with blazing starfire to burn away eldritch corruption!"
 
             rumors.add_custom_rumor(
                 rumor_id=r_id,

@@ -165,38 +165,6 @@ class Inventory:
                 return idx
         return None
 
-    def sort_inventory(self) -> None:
-        """
-        Sorts items in-place:
-        Empty slots go to the end. Filled slots are sorted by rarity,
-        item category, then alphabetically by name.
-        """
-        # Pull all non-null items out
-        active_items: List[Item] = [s for s in self.slots if s is not None]
-        
-        # Sort key weights
-        rarity_weights = {
-            "Legendary": 5,
-            "Epic": 4,
-            "Rare": 3,
-            "Uncommon": 2,
-            "Common": 1
-        }
-        
-        # Sort items
-        active_items.sort(
-            key=lambda x: (
-                -rarity_weights.get(x.rarity, 0),  # Descending rarity
-                x.item_type,                      # Group by type
-                x.name                            # Alphabetical
-            )
-        )
-        
-        # Clear slots and re-insert sorted items
-        self.slots = [None] * self.size
-        for i, item in enumerate(active_items):
-            self.slots[i] = item
-
     def start_drag(self, slot_idx: int) -> None:
         """Flags a slot index as being dragged."""
         if 0 <= slot_idx < self.size and self.slots[slot_idx] is not None:

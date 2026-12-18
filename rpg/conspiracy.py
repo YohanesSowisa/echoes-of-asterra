@@ -5,7 +5,7 @@ syndicate influence metrics, suspect investigations, compromised minds,
 purification exorcisms, covert faction sabotages, multi-ending resolution,
 and immutable NPC safeguards.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Dict, List, Any, Optional, Tuple
 from rpg.events import EventBus
 

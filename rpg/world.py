@@ -5,7 +5,7 @@ Manages map transitions, entities spawning, chest states, and ambient music trig
 import pygame
 import math
 from typing import Dict, List, Any, Tuple
-from rpg.constants import MAP_VILLAGE, MAP_FOREST, MAP_LAKE, MAP_DUNGEON, MAP_SUNKEN_MIRE, MAP_CRYPT, MAP_SUBMERGED_TEMPLE
+from rpg.constants import MAP_VILLAGE, MAP_FOREST, MAP_LAKE, MAP_DUNGEON, MAP_SUNKEN_MIRE
 from rpg.settings import GRID_WIDTH, GRID_HEIGHT, TILE_SIZE
 from rpg.map_loader import MapGenerator
 from rpg.combat import DamageNumber

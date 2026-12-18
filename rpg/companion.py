@@ -10,11 +10,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Any, Optional, Tuple
 
 from rpg.events import EventBus
-from rpg.constants import (
-    REL_ENEMY, REL_STRANGER, REL_ACQUAINTANCE, REL_FRIEND, REL_CLOSE_FRIEND,
-    COLOR_WHITE, COLOR_GOLD, COLOR_GREEN, COLOR_BLUE, COLOR_RED, COLOR_GRAY,
-    COLOR_UI_BG, COLOR_UI_BORDER, COLOR_CYAN
-)
+from rpg.constants import COLOR_WHITE
 
 logger = logging.getLogger("CompanionSystem")
 

@@ -3,8 +3,7 @@ Echoes of Asterra - The Sunken Mire & Tide Engine
 Manages dynamic wetland water levels, tide cycles (Low/Rising/High/Falling),
 submerged passability calculations, and marsh environmental hazards.
 """
-import math
-from typing import Dict, Any, Tuple, Optional
+from typing import Dict, Any, Optional
 from rpg.constants import (
     MAP_SUNKEN_MIRE,
     TIDE_LOW,
