@@ -3,12 +3,11 @@ Echoes of Asterra - Achievement System
 Tracks player milestones, listens to EventBus signals, awards badges,
 and persists achievement progress to saves/achievements.json.
 """
-import os
-import json
 from dataclasses import dataclass
 from typing import Dict, Any, Optional
 
 from rpg.events import EventBus
+from rpg import storage
 
 from rpg.paths import get_save_file_path
 ACHIEVEMENTS_SAVE_PATH = get_save_file_path("achievements.json")
@@ -141,23 +140,10 @@ class AchievementManager:
             ach.unlocked_at = None
 
     def save_achievements(self) -> None:
-        try:
-            os.makedirs(os.path.dirname(ACHIEVEMENTS_SAVE_PATH), exist_ok=True)
-            data = self.to_dict()
-            with open(ACHIEVEMENTS_SAVE_PATH, "w") as f:
-                json.dump(data, f, indent=4)
-        except Exception as e:
-            import logging
-            logging.warning(f"Failed to save achievements: {e}")
+        storage.save_json(ACHIEVEMENTS_SAVE_PATH, self.to_dict())
 
     def load_achievements(self) -> None:
-        if not os.path.exists(ACHIEVEMENTS_SAVE_PATH):
-            return
-        try:
-            with open(ACHIEVEMENTS_SAVE_PATH, "r") as f:
-                data = json.load(f)
+        data = storage.load_json(ACHIEVEMENTS_SAVE_PATH, default=None)
+        if data:
             self.from_dict(data)
-        except Exception as e:
-            import logging
-            logging.warning(f"Failed to load achievements: {e}")
 

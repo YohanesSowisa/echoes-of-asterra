@@ -5,11 +5,10 @@ Saves past run metadata (hero build, legendary choices, faction victories, ances
 into a lightweight mythos_history.json file. Past runs become the ancient folklore, statues,
 and buried crypt relics of future world generations.
 """
-import os
-import json
 import random
 from typing import Dict, List, Any, Optional, TypedDict
 from rpg.events import EventBus
+from rpg import storage
 
 # Event Taxonomy Constants
 CATEGORY_COMBAT = "COMBAT"
@@ -135,34 +134,21 @@ class MythosManager:
 
     def load_history(self) -> None:
         """Loads past mythos records with backward-compatible schema handling."""
-        if not os.path.exists(MYTHOS_FILE_PATH):
-            self.records = []
-            return
-        try:
-            with open(MYTHOS_FILE_PATH, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                if isinstance(data, dict) and "records" in data:
-                    self.records = data.get("records", [])
-                elif isinstance(data, list):
-                    self.records = data
-                else:
-                    self.records = []
-        except Exception as e:
-            print(f"Echoes of Asterra: Mythos load warning ({e}). Initializing clean history.")
+        data = storage.load_json(MYTHOS_FILE_PATH, default=None)
+        if isinstance(data, dict) and "records" in data:
+            self.records = data.get("records", [])
+        elif isinstance(data, list):
+            self.records = data
+        else:
             self.records = []
 
     def save_history(self) -> None:
         """Saves current mythos records with schema version header."""
-        os.makedirs(os.path.dirname(MYTHOS_FILE_PATH), exist_ok=True)
         payload = {
             "version": self.version,
             "records": self.records
         }
-        try:
-            with open(MYTHOS_FILE_PATH, "w", encoding="utf-8") as f:
-                json.dump(payload, f, indent=2)
-        except Exception as e:
-            print(f"Echoes of Asterra: Mythos save error ({e}).")
+        storage.save_json(MYTHOS_FILE_PATH, payload)
 
     def record_run(self, game: Any, end_cause: str = "Retired in Glory") -> Dict[str, Any]:
         """

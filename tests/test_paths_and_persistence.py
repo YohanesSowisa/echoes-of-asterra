@@ -41,14 +41,16 @@ class TestPathsAndPersistence(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(data_dir, "assets", "fonts", "game_font.ttf")))
 
     def test_paths_frozen_mode(self):
-        """When frozen (PyInstaller executable), get_persistent_data_dir returns exe directory."""
+        """When frozen, persistence uses the platform user-data directory, never the exe directory."""
         dummy_exe = os.path.join(self.test_dir, "EchoesOfAsterra")
         with patch.object(sys, "frozen", True, create=True), \
-             patch.object(sys, "executable", dummy_exe):
+             patch.object(sys, "executable", dummy_exe), \
+             patch.dict(os.environ, {"HOME": self.test_dir, "APPDATA": self.test_dir, "XDG_DATA_HOME": self.test_dir}):
             data_dir = get_persistent_data_dir()
-            self.assertEqual(data_dir, self.test_dir)
+            self.assertNotEqual(data_dir, self.test_dir)
+            self.assertTrue(data_dir.startswith(self.test_dir), data_dir)
             saves_dir = get_saves_dir()
-            self.assertEqual(saves_dir, os.path.join(self.test_dir, "saves"))
+            self.assertEqual(saves_dir, os.path.join(data_dir, "saves"))
             self.assertTrue(os.path.isdir(saves_dir))
 
     def test_subsystem_save_paths_use_centralized_paths(self):

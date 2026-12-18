@@ -1091,6 +1091,19 @@ class TownNoticeboard(NPC):
         elif w_quest and w_quest.status == QUEST_COMPLETED:
             choices.append(DialogueChoice("[STATUS] Watchtower Erected!", None))
 
+        # --- Alliance Quest Forks (mutually exclusive) ---
+        for qid, label in [
+            ("knight_path_quest", "[ALLIANCE] Pledge to the Knights of Asterra"),
+            ("shadow_path_quest", "[ALLIANCE] Embrace the Void Covenant"),
+        ]:
+            aq = qm.quests.get(qid)
+            if aq and qm.is_quest_available(qid):
+                choices.append(DialogueChoice(label, None, lambda q=qid: qm.accept_quest(q)))
+            elif aq and aq.status == QUEST_ACTIVE:
+                choices.append(DialogueChoice(f"[ACTIVE] {aq.title}", None))
+            elif aq and aq.status == QUEST_COMPLETED:
+                choices.append(DialogueChoice(f"[DONE] {aq.title}", None))
+
         def open_specialization_menu():
             create_settlement_specialization_dialogue(self.game, "town_board")
             self.game.dialogue_manager.start_dialogue("settlement_specialization_menu")

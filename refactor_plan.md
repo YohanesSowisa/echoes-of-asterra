@@ -182,7 +182,7 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 
 ## 4. P2 — Fitur yang Tersambung Setengah / Mati
 
-### [ ] P2-1 · Alliance quests & conspiracy envoy quest tidak bisa diambil in-game
+### [x] P2-1 · Alliance quests & conspiracy envoy quest tidak bisa diambil in-game
 
 - `knight_path_quest`, `shadow_path_quest` (`rpg/quests.py:220-245`) dan `quest_conspiracy_envoy` hanya bisa di-accept dari test; tidak ada NPC/dialogue/UI yang memanggil `accept_quest`.
 - README mengklaim "mutually exclusive alliance quests" sebagai fitur utama.
@@ -219,36 +219,36 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 - Debug cheat `L` (instant XP) masih aktif di build rilis (`rpg/game.py:747-749`).
 - **Keputusan Q10 = A:** hapus binding F5/F9 dari settings/input dan hapus cheat `L` (atau pindahkan ke debug overlay jika nanti dibutuhkan).
 
-### [ ] P2-8 · Settings tidak persisten
+### [x] P2-8 · Settings tidak persisten
 
 - Volume, FPS target, difficulty, fullscreen, dan dialogue speed hanya hidup di sesi; tidak ada file settings.
 
-### [ ] P2-9 · WASM: file side-channel tidak persisten
+### [x] P2-9 · WASM: file side-channel tidak persisten
 
 - Achievements, bestiary, dan mythos memakai `open()` biasa (`rpg/achievements.py:147`, `rpg/bestiary.py:186`, `rpg/mythos.py:162`). Di Pygbag itu MEMFS yang hilang saat reload.
 - Hanya save slot yang memakai localStorage (`rpg/save.py:253-265`).
 - **Keputusan Q5 = A:** route ketiganya ke localStorage lewat helper storage yang sama dengan save. **Q12:** desktop prioritas, item ini dikerjakan setelah target desktop stabil.
 
-### [ ] P2-10 · WASM: `toggle_fullscreen` memakai `pygame.SCALED`
+### [x] P2-10 · WASM: `toggle_fullscreen` memakai `pygame.SCALED`
 
 - `rpg/game.py:280-286`, melanggar constraint WASM yang tertulis di `AGENTS.md`.
 - **Q12:** tetap diperbaiki, tetapi masuk backlog WASM setelah desktop.
 
-### [ ] P2-11 · WASM: save bisa melaporkan sukses padahal gagal
+### [x] P2-11 · WASM: save bisa melaporkan sukses padahal gagal
 
 - `_write_save_json` menangkap exception localStorage dan hanya return (`rpg/save.py:253-265`), lalu `save_game` tetap return True (`rpg/save.py:475-478`).
 - **Q12:** jalur ini khusus WASM; masuk backlog setelah desktop. Perbaikan: kembalikan status sukses/gagal dari `_write_save_json`.
 
-### [ ] P2-12 · Persistensi di samping executable
+### [x] P2-12 · Persistensi di samping executable
 
 - `rpg/paths.py:25-27`: di macOS executable berada di dalam `.app` (`Contents/MacOS`) yang bisa read-only/DMG → save gagal.
 - **Keputusan Q6 = B:** pindah ke direktori user-data platform (`~/Library/Application Support/...`, `%APPDATA%`, `$XDG_DATA_HOME`), dengan dev mode tetap di root repo.
 
-### [ ] P2-13 · Map generator menulis ke folder assets saat runtime
+### [x] P2-13 · Map generator menulis ke folder assets saat runtime
 
 - `rpg/map_loader.py:790`. Di build PyInstaller tulisan masuk `_MEIPASS` yang ephemeral → layout map berubah setiap launch, cache tidak konsisten antara dev dan build.
 
-### [ ] P2-14 · Save non-atomik dan payload duplikat
+### [x] P2-14 · Save non-atomik dan payload duplikat
 
 - `json.dump` langsung ke file tujuan (`rpg/save.py:264-265`) → crash saat menulis bisa merusak save.
 - `world_state` dan `progression` disimpan dua kali (`rpg/save.py:428-432`) → dua sumber kebenaran.

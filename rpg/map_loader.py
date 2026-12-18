@@ -27,10 +27,16 @@ class MapGenerator:
         Loads layout from assets/maps/ if present, otherwise generates procedurally.
         """
         import os
+        import sys
         import json
 
         BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        MAPS_DIR = os.path.join(BASE_DIR, "assets", "maps")
+        if getattr(sys, "frozen", False):
+            # Packaged builds must not write into the ephemeral bundle directory
+            from rpg.paths import get_persistent_data_dir
+            MAPS_DIR = os.path.join(get_persistent_data_dir(), "maps")
+        else:
+            MAPS_DIR = os.path.join(BASE_DIR, "assets", "maps")
         os.makedirs(MAPS_DIR, exist_ok=True)
         file_path = os.path.join(MAPS_DIR, f"{map_name}.json")
 

@@ -14,17 +14,27 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def get_persistent_data_dir() -> str:
     """
     Returns the persistent directory for player data, save files, and configuration.
-    
-    When running as a packaged PyInstaller executable (sys.frozen is True), files stored
-    in sys._MEIPASS are ephemeral and cleaned up on application exit. To ensure player
-    progress, achievements, bestiary, and social reputation survive across application launches,
-    persistent data is stored in the directory adjacent to the executable.
-    
+
     In development / source mode, persistent data is stored in the project root (BASE_DIR).
+    Packaged builds use the platform user-data directory so the game never writes next to
+    a (possibly read-only or code-signed) executable:
+    - Windows: %APPDATA%/EchoesOfAsterra
+    - macOS:   ~/Library/Application Support/EchoesOfAsterra
+    - Linux:   $XDG_DATA_HOME/echoes-of-asterra or ~/.local/share/echoes-of-asterra
     """
-    if getattr(sys, "frozen", False):
-        return os.path.dirname(sys.executable)
-    return BASE_DIR
+    if not getattr(sys, "frozen", False):
+        return BASE_DIR
+
+    app_dir = "EchoesOfAsterra"
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or os.path.expanduser("~")
+    elif sys.platform == "darwin":
+        base = os.path.join(os.path.expanduser("~"), "Library", "Application Support")
+        app_dir = "EchoesOfAsterra"
+    else:
+        base = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
+        app_dir = "echoes-of-asterra"
+    return os.path.join(base, app_dir)
 
 
 def get_saves_dir() -> str:

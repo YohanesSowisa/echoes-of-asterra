@@ -3,12 +3,11 @@ Echoes of Asterra - Bestiary & Enemy Compendium System
 Tracks discovered and defeated enemy types, kill statistics, elemental weaknesses,
 lore descriptions, and persists data to saves/bestiary.json.
 """
-import os
-import json
 from dataclasses import dataclass
 from typing import Dict, Any, Optional, List
 
 from rpg.events import EventBus
+from rpg import storage
 
 from rpg.paths import get_save_file_path
 BESTIARY_SAVE_PATH = get_save_file_path("bestiary.json")
@@ -182,20 +181,9 @@ class BestiaryManager:
             entry.unlocked = False
 
     def save_bestiary(self) -> None:
-        try:
-            os.makedirs(os.path.dirname(BESTIARY_SAVE_PATH), exist_ok=True)
-            payload = self.to_dict()
-            with open(BESTIARY_SAVE_PATH, "w") as f:
-                json.dump(payload, f, indent=4)
-        except Exception as e:
-            print(f"Warning: Failed saving bestiary state: {e}")
+        storage.save_json(BESTIARY_SAVE_PATH, self.to_dict())
 
     def load_bestiary(self) -> None:
-        if not os.path.exists(BESTIARY_SAVE_PATH):
-            return
-        try:
-            with open(BESTIARY_SAVE_PATH, "r") as f:
-                payload = json.load(f)
+        payload = storage.load_json(BESTIARY_SAVE_PATH, default=None)
+        if payload:
             self.from_dict(payload)
-        except Exception as e:
-            print(f"Warning: Failed loading bestiary state: {e}")

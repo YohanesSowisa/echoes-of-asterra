@@ -292,18 +292,33 @@ class SaveSystem:
         return None
 
     @staticmethod
-    def _write_save_json(slot: int, filename: str, data: Dict[str, Any]) -> None:
+    def _write_save_json(slot: int, filename: str, data: Dict[str, Any]) -> bool:
+        """Writes a save payload. Returns False only for recoverable WASM storage failures."""
         import sys
         if sys.platform == "emscripten":
             try:
                 import platform
                 platform.window.localStorage.setItem(f"savegame_{slot}", json.dumps(data))
+                return True
             except Exception as e:
                 logger.warning("WASM: Failed to write to localStorage: %s", e)
-            return
-            
-        with open(filename, 'w') as f:
-            json.dump(data, f, indent=4)
+                return False
+
+        tmp_path = f"{filename}.tmp"
+        try:
+            with open(tmp_path, 'w') as f:
+                json.dump(data, f, indent=4)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, filename)
+        except Exception:
+            if os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
+            raise
+        return True
 
     @staticmethod
     def _delete_save(slot: int, filename: str) -> bool:
@@ -455,11 +470,8 @@ class SaveSystem:
 
         if hasattr(player, "game"):
             if hasattr(player.game, "living_world"):
+                # living_world already contains progression and world_state
                 save_payload["living_world"] = player.game.living_world.to_dict()
-                if hasattr(player.game.living_world, "progression"):
-                    save_payload["progression"] = player.game.living_world.progression.to_dict()
-            if hasattr(player.game, "world_state"):
-                save_payload["world_simulation"] = player.game.world_state.to_dict()
             if hasattr(player.game, "factions"):
                 save_payload["factions"] = player.game.factions.to_dict()
             if hasattr(player.game, "npc_memory"):
@@ -526,7 +538,9 @@ class SaveSystem:
 
         try:
             save_payload = SaveSystem.build_save_payload(player, quest_manager, world_manager, slot_name=final_slot_name)
-            SaveSystem._write_save_json(slot, filename, save_payload)
+            if not SaveSystem._write_save_json(slot, filename, save_payload):
+                print("Save Error: Failed to write save file.")
+                return False
 
             print(f"Save: Successfully saved game state to {filename}.")
             return True
@@ -636,11 +650,8 @@ class SaveSystem:
 
             if hasattr(player, "game"):
                 if "living_world" in save_payload and hasattr(player.game, "living_world"):
+                    # living_world restores progression and world_state internally
                     player.game.living_world.from_dict(save_payload["living_world"])
-                    if "progression" in save_payload and hasattr(player.game.living_world, "progression"):
-                        player.game.living_world.progression.from_dict(save_payload["progression"])
-                if "world_simulation" in save_payload and hasattr(player.game, "world_state"):
-                    player.game.world_state.from_dict(save_payload["world_simulation"])
                 if "factions" in save_payload and hasattr(player.game, "factions"):
                     player.game.factions.from_dict(save_payload["factions"])
                 if "npc_memories" in save_payload and hasattr(player.game, "npc_memory"):

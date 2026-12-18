@@ -194,6 +194,17 @@ class Game:
         self.dialogue_speed = "normal"
         self.tutorial_flags = set()
 
+        # Restore persisted user settings (audio, FPS, difficulty, dialogue speed, HUD)
+        from rpg.settings_store import load_settings
+        user_settings = load_settings()
+        self.sound_manager.set_music_volume(user_settings["music_volume"])
+        self.sound_manager.set_sfx_volume(user_settings["sfx_volume"])
+        self.target_fps = user_settings["target_fps"]
+        self.dialogue_speed = user_settings["dialogue_speed"]
+        self.dialogue_manager.set_type_speed(self.dialogue_speed)
+        self.difficulty_profile = user_settings["difficulty_profile"]
+        self.ui_manager.hud_mode = user_settings["hud_mode"]
+
         from rpg.style_scoring import StyleScoring
         self.style_scoring = StyleScoring()
 
@@ -284,15 +295,26 @@ class Game:
                 )
 
     def toggle_fullscreen(self) -> None:
-        """Toggles between Fullscreen and Windowed display mode cleanly with SCALED mouse mapping."""
+        """Toggles between fullscreen and windowed mode (no SCALED mode, Pygbag-compatible)."""
         self.is_fullscreen = not self.is_fullscreen
-        if self.is_fullscreen:
-            self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SCALED | pygame.FULLSCREEN)
-        else:
-            self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SCALED)
+        flags = pygame.FULLSCREEN if self.is_fullscreen else 0
+        self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), flags)
+
+    def persist_settings(self) -> None:
+        """Persists user-facing settings to disk/localStorage."""
+        from rpg.settings_store import save_settings
+        save_settings({
+            "music_volume": self.sound_manager.music_volume,
+            "sfx_volume": self.sound_manager.sfx_volume,
+            "target_fps": self.target_fps,
+            "dialogue_speed": self.dialogue_speed,
+            "difficulty_profile": self.difficulty_profile,
+            "hud_mode": self.ui_manager.hud_mode,
+        })
 
     def return_from_settings(self) -> None:
         """Returns to pause menu if opened during gameplay, otherwise returns to main menu."""
+        self.persist_settings()
         if getattr(self, "_from_pause_menu", False):
             self.game_state = STATE_PAUSED
             self._from_pause_menu = False
@@ -753,6 +775,7 @@ class Game:
                         from rpg.notification import NotificationPriority
                         self.notification_manager.push_toast(f"HUD Mode: {mode.upper()} ([H] to toggle)", NotificationPriority.LOW)
                         self.sound_manager.play_sound("click")
+                        self.persist_settings()
                     elif event.key == pygame.K_t:
                         if not self.ui_manager.open_panels:
                             self.player.start_recall()

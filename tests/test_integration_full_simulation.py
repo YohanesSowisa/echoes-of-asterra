@@ -25,6 +25,7 @@ import pygame
 
 from rpg.constants import (
     STATE_PLAYING,
+    QUEST_ACTIVE,
     MAP_VILLAGE,
     MAP_FOREST,
     MAP_RUINS,
@@ -783,6 +784,73 @@ class TestChronoPayloadRewind(unittest.TestCase):
         self.assertFalse(g.player.inventory.has_item("Chrono-Weaver Hourglass", 1))
         self.assertIsNotNone(self.chrono.active_doppelganger)
         self.assertEqual(self.chrono.total_rewinds_performed, 1)
+
+
+class TestBatch4Regressions(unittest.TestCase):
+    """Regression coverage for reachable alliance quests, settings, storage and save integrity."""
+
+    def setUp(self) -> None:
+        pygame.init()
+        self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+        self.game = Game(self.screen)
+        self.game.start_new_game()
+
+    def test_alliance_quests_accept_from_town_board(self) -> None:
+        """Both alliance forks must be reachable in-game and remain mutually exclusive."""
+        g = self.game
+        qm = g.quest_manager
+        main = qm.quests["main_quest"]
+        main.status = QUEST_ACTIVE
+        main.objectives[0].set_progress(1)
+
+        board = next(n for n in g.npcs if type(n).__name__ == "TownNoticeboard")
+        board.interact()
+        node = g.dialogue_manager.current_node
+        choice = next(c for c in node.choices if "ALLIANCE" in c.text and "Knights" in c.text)
+        choice.callback()
+
+        self.assertEqual(qm.quests["knight_path_quest"].status, QUEST_ACTIVE)
+        self.assertFalse(qm.is_quest_available("shadow_path_quest"))
+
+    def test_save_payload_has_single_source_for_world_state(self) -> None:
+        """world_state and progression must live only inside living_world."""
+        payload = SaveSystem.build_save_payload(self.game.player, self.game.quest_manager, self.game.world_manager)
+        self.assertNotIn("world_simulation", payload)
+        self.assertNotIn("progression", payload)
+        self.assertIn("living_world", payload)
+
+    def test_save_game_reports_write_failure(self) -> None:
+        """save_game must return False when the storage layer reports a write failure."""
+        import rpg.save as save_mod
+        with patch.object(save_mod.SaveSystem, "_write_save_json", return_value=False):
+            ok = SaveSystem.save_game(self.game.player, self.game.quest_manager, self.game.world_manager, slot=97)
+        self.assertFalse(ok)
+
+    def test_storage_roundtrip(self) -> None:
+        """The shared storage helper must persist and reload JSON atomically."""
+        from rpg import storage
+        with tempfile.TemporaryDirectory() as td:
+            path = os.path.join(td, "state.json")
+            self.assertTrue(storage.save_json(path, {"a": 1}))
+            self.assertEqual(storage.load_json(path), {"a": 1})
+            self.assertEqual(storage.load_json(os.path.join(td, "missing.json"), default=[]), [])
+
+    def test_settings_roundtrip(self) -> None:
+        """User settings must persist known keys and fill defaults for the rest."""
+        import rpg.settings_store as store
+        with tempfile.TemporaryDirectory() as td:
+            path = os.path.join(td, "settings.json")
+            with patch.object(store, "SETTINGS_FILE_PATH", path):
+                self.assertTrue(store.save_settings({
+                    "music_volume": 0.1,
+                    "target_fps": 30,
+                    "difficulty_profile": "veteran",
+                }))
+                loaded = store.load_settings()
+                self.assertEqual(loaded["music_volume"], 0.1)
+                self.assertEqual(loaded["target_fps"], 30)
+                self.assertEqual(loaded["difficulty_profile"], "veteran")
+                self.assertEqual(loaded["dialogue_speed"], "normal")
 
 
 if __name__ == "__main__":

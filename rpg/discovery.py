@@ -370,6 +370,9 @@ class DiscoveryManager:
             # Side Quest Lead: Protect Mage Guild Envoy
             if not any("envoy" in c.text.lower() for c in node.choices):
                 def envoy_cb():
+                    qm = getattr(self.game, "quest_manager", None)
+                    if qm and qm.is_quest_available("quest_conspiracy_envoy"):
+                        qm.accept_quest("quest_conspiracy_envoy")
                     v_node = DialogueNode(
                         "eldrin_lead_envoy",
                         npc.name,
