@@ -1,6 +1,6 @@
-# Echoes of Asterra — Living World Action RPG (`v2.2.14`)
+# Echoes of Asterra — Living World Action RPG (`v2.2.15`)
 
-> 🏷️ **Version**: `v2.2.14` (UI Package Split: HUD, Menus, Panels, Interaction)
+> 🏷️ **Version**: `v2.2.15` (World Package Split: Manager, Interactables, Props)
 > 🧪 **Automated Tests**: **456 / 456 Tests Passing (100% Green)** (425 Unit/Soak/Integration Tests + 17 Dynamic Lead Tests + 14 Cross-Module Audit Tests)
 > 📘 **Dokumen Serah Terima AI / Developer**: Lihat [handover.md](handover.md) untuk panduan arsitektur & kelanjutan proyek di sesi chat baru.
 > 📜 **Histori Log Pembaruan**: Lihat [update_logs.md](update_logs.md) untuk riwayat lengkap penambahan fitur & perbaikan bug.

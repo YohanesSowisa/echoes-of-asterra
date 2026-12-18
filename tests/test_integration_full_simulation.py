@@ -955,7 +955,7 @@ class TestModule53Regressions(unittest.TestCase):
         from rpg.world import WaypointObelisk
         sprite = WaypointObelisk((100, 100), "village", True, [])
         sprite._build_surface = MagicMock()
-        with patch("rpg.world._ANIMATED_SURFACE_INTERVAL_MS", 10000):
+        with patch("rpg.world.interactables._ANIMATED_SURFACE_INTERVAL_MS", 10000):
             sprite.update(0.016)
             sprite.update(0.016)
         self.assertEqual(sprite._build_surface.call_count, 1)
