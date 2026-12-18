@@ -7,16 +7,11 @@ Leyline Resonant Equipment crafting & equipping, and Mythos/Rumor propagation.
 import unittest
 import os
 import pygame
-from typing import Any
 
 from rpg.events import EventBus
-from rpg.constants import (
-    MAP_SUNKEN_MIRE,
-    MAP_SUBMERGED_TEMPLE,
-    MAP_VILLAGE
-)
+from rpg.constants import MAP_SUNKEN_MIRE, MAP_SUBMERGED_TEMPLE
 from rpg.map_loader import MapGenerator
-from rpg.enemy import TempleGuardian, MireLeviathanBoss, BogLeech
+from rpg.enemy import TempleGuardian, MireLeviathanBoss
 from rpg.inventory import Inventory
 from rpg.items import create_item
 from rpg.crafting import CraftingSystem, CRAFTING_RECIPES

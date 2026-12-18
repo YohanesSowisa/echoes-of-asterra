@@ -5,13 +5,7 @@ warehouse storage limits, bulk market liquidations, and savegame persistence.
 """
 import unittest
 from rpg.events import EventBus
-from rpg.monopoly import (
-    MonopolyManager,
-    DEED_MINING,
-    DEED_HERBAL,
-    DEED_LUMBER,
-    COMMODITY_MARKET_PRICES
-)
+from rpg.monopoly import MonopolyManager, DEED_MINING, DEED_HERBAL, DEED_LUMBER
 
 
 class MockPlayer:

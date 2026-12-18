@@ -260,7 +260,7 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 ### 5.1 Struktur & maintainability
 
 - [x] **P3-1** File raksasa: `rpg/ui.py` 4085 baris, `rpg/enemy.py` 1555, `rpg/world.py` 1414, `rpg/game.py` 1367. Pecah per tanggung jawab. **Keputusan Q13 = A:** dikerjakan setelah P0–P2 selesai, satu modul per batch. **Status v2.2.17:** `ui.py` → `rpg/ui/`, `world.py` → `rpg/world/`, `enemy.py` → `rpg/enemy/`, dan `game.py` → `rpg/game/` semuanya sudah dipecah.
-- [ ] **P3-2** 159 temuan pyflakes (mayoritas unused import). Contoh produksi: `rpg/save.py:14`, `rpg/companion.py:13`, `rpg/festival.py:15`, `rpg/epochs.py:15`. **Status v2.2.10:** `rpg/` + `main.py` bersih (0 temuan); 94 temuan tersisa di `tests/` didefer ke Modul 5.4.
+- [x] **P3-2** 159 temuan pyflakes (mayoritas unused import). Contoh produksi: `rpg/save.py:14`, `rpg/companion.py:13`, `rpg/festival.py:15`, `rpg/epochs.py:15`. **Status v2.2.18:** seluruh repo (`rpg`, `tests`, `main.py`) bersih - 0 temuan.
 - [x] **P3-3** Key duplikat di `ITEM_DATABASE`: `"Luminescent Spore"`/`"luminescent_spore"` didefinisikan dua kali dengan rarity/stats berbeda; definisi kedua menimpa yang pertama (`rpg/items.py`).
 - [x] **P3-4** Dua implementasi sorting inventory: `auto_sort` (`rpg/inventory.py:89`) dan `sort_inventory` (`:168`) dengan urutan berbeda.
 - [x] **P3-5** 59 `except Exception` di `rpg/`; 3 di antaranya `pass` tanpa log (`rpg/pacts.py:658`, `rpg/companion.py:384`, `rpg/festival.py:277`).
@@ -280,7 +280,7 @@ Benchmark headless (Update+Draw, 180 frame): Village 2.62 ms, Forest 2.29 ms, Du
 - [x] **P3-14** Font dibuat per frame di indicator (`rpg/world.py:217`, `:378`; `rpg/npc.py:244`, `:258`).
 - [x] **P3-15** `init_assets()` hanya yield di jalur load cache; fase generation blocking penuh (`rpg/animation.py:94-154`). Tambahkan `await asyncio.sleep(0)` di loop generation.
 - [x] **P3-16** Profiling bocor: `Game.update` return lebih awal tanpa `end_sample("update")` pada hit-stop (`rpg/game.py:1115-1116`) dan dialogue (`:1140-1146`).
-- [ ] **P3-17** Enemy list tidak dipangkas (lihat P1-6) → loop per frame membesar seiring sesi.
+- [x] **P3-17** Enemy list tidak dipangkas (lihat P1-6) → loop per frame membesar seiring sesi.
 
 ### 5.3 Tests & CI
 

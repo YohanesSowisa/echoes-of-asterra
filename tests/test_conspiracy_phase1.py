@@ -7,16 +7,14 @@ Syndicate Cipher Fragment discovery, rumor propagation, and save persistence.
 import unittest
 import os
 import pygame
-from typing import Any
 
 from rpg.events import EventBus
-from rpg.constants import MAP_FOREST, MAP_VILLAGE
+from rpg.constants import MAP_FOREST
 from rpg.conspiracy import ConspiracyManager, IMMUTABLE_CORE_NPCS
 from rpg.enemy import CorruptLieutenantBran
 from rpg.world import WorldManager
 from rpg.rumors import RumorBoard
 from rpg.inventory import Inventory
-from rpg.items import create_item
 
 
 from rpg.quests import QuestManager

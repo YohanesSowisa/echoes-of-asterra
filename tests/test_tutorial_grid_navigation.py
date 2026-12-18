@@ -117,7 +117,7 @@ class TestTutorialGridNavigation(unittest.TestCase):
 
     def test_tutorial_return_resumes_map_music(self) -> None:
         """When returning from tutorial to pause/game, resume_map_music should be invoked."""
-        from rpg.constants import STATE_TUTORIAL, STATE_PAUSED, MAP_FOREST
+        from rpg.constants import STATE_TUTORIAL, MAP_FOREST
         music_calls = []
 
         class MockSound:
@@ -169,7 +169,6 @@ class TestTutorialGridNavigation(unittest.TestCase):
         """Pressing ESC in load_slots when opened from main menu should return to STATE_MENU."""
         from rpg.constants import STATE_MENU, STATE_PAUSED
         from rpg.game import Game
-        import pygame
 
         game = Game.__new__(Game)
         game.ui_manager = self.ui

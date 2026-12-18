@@ -7,7 +7,6 @@ Mythos chronicle recording, and save persistence.
 import unittest
 import os
 import pygame
-from typing import Any
 
 from rpg.events import EventBus
 from rpg.conspiracy import (

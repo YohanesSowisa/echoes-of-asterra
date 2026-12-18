@@ -7,11 +7,9 @@ multi-epoch switching, and savegame persistence.
 import unittest
 import os
 import pygame
-from typing import Any
 
 from rpg.events import EventBus
 from rpg.map_loader import MapGenerator
-from rpg.animation import tile_assets
 from rpg.epochs import (
     EpochManager,
     EPOCH_DEFAULT,
@@ -19,10 +17,7 @@ from rpg.epochs import (
     EPOCH_SCORCHED,
     EPOCH_GLACIAL
 )
-from rpg.constants import (
-    MAP_VILLAGE, MAP_FOREST, MAP_RUINS, MAP_LAKE, MAP_CRYPT,
-    ITEM_BOOTS
-)
+from rpg.constants import MAP_FOREST, MAP_LAKE
 from rpg.items import create_item
 from rpg.settings import TILE_SIZE
 from rpg.player import Player

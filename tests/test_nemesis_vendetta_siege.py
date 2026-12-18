@@ -24,16 +24,13 @@ pygame.init()
 pygame.display.set_mode((1024, 768))
 
 from rpg.events import EventBus
-from rpg.nemesis import (
-    NemesisManager, NemesisCaptain, VendettaSiege,
-    TRAIT_BLOODTHIRSTY, TRAIT_CUNNING, TRAIT_SLAYER, TRAIT_IRONHIDE
-)
+from rpg.nemesis import NemesisManager, TRAIT_BLOODTHIRSTY, TRAIT_CUNNING, TRAIT_SLAYER, TRAIT_IRONHIDE
 from rpg.world_state import WorldState
 from rpg.rumors import RumorBoard
 from rpg.faction_war import FactionWarManager
 from rpg.mythos import MythosManager
 from rpg.notification import NotificationManager, NotificationPriority
-from rpg.save import SaveSystem, migrate_save, SAVE_SCHEMA_VERSION
+from rpg.save import migrate_save, SAVE_SCHEMA_VERSION
 
 
 class DummyGame:
@@ -67,7 +64,7 @@ class TestNemesisVendettaSiege(unittest.TestCase):
     def test_siege_trigger_conditions_and_single_active_cap(self):
         """Low-level captains cannot trigger sieges; Lv.4+ or trait captains can. Max 1 active siege."""
         # 1. Low level captain (Lv.2, no aggressive traits)
-        low_cap = self.nemesis_mgr.create_nemesis("Weak Grunt", level=2, starting_traits=[TRAIT_IRONHIDE])
+        self.nemesis_mgr.create_nemesis("Weak Grunt", level=2, starting_traits=[TRAIT_IRONHIDE])
         res_low = self.nemesis_mgr.check_vendetta_siege_triggers(current_day=1, force_trigger=True)
         self.assertIsNone(res_low)
 
@@ -80,7 +77,7 @@ class TestNemesisVendettaSiege(unittest.TestCase):
         self.assertEqual(self.nemesis_mgr.active_siege, siege)
 
         # 3. Attempting to trigger another siege while one is active returns None (max 1 active cap)
-        second_cap = self.nemesis_mgr.create_nemesis("Zarok the Cruel", level=6, starting_traits=[TRAIT_SLAYER])
+        self.nemesis_mgr.create_nemesis("Zarok the Cruel", level=6, starting_traits=[TRAIT_SLAYER])
         res_blocked = self.nemesis_mgr.check_vendetta_siege_triggers(current_day=1, force_trigger=True)
         self.assertIsNone(res_blocked)
 

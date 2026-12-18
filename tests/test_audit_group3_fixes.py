@@ -2,10 +2,9 @@ import unittest
 import os
 import pygame
 
-from rpg.constants import STATE_PLAYING, MAP_VILLAGE, MAP_DUNGEON
 from rpg.settings import SCREEN_WIDTH, SCREEN_HEIGHT
 from rpg.game import Game
-from rpg.epochs import EpochManager, EPOCH_DELUGE, EPOCH_SCORCHED, EPOCH_GLACIAL
+from rpg.epochs import EPOCH_DELUGE, EPOCH_SCORCHED, EPOCH_GLACIAL
 from rpg.enemy import GrandUsurperBoss
 from rpg.save import migrate_save, SAVE_SCHEMA_VERSION
 

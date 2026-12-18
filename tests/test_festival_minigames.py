@@ -24,14 +24,11 @@ pygame.init()
 pygame.display.set_mode((1024, 768))
 
 from rpg.events import EventBus
-from rpg.festival import (
-    FestivalManager,
-    MINIGAME_ARCHERY, MINIGAME_HARVEST, MINIGAME_FEAST
-)
+from rpg.festival import FestivalManager, MINIGAME_ARCHERY, MINIGAME_HARVEST
 from rpg.world_state import WorldState, EVENT_VILLAGE_FESTIVAL
 from rpg.rumors import RumorBoard
 from rpg.inventory import Inventory
-from rpg.save import SaveSystem, migrate_save, SAVE_SCHEMA_VERSION
+from rpg.save import migrate_save, SAVE_SCHEMA_VERSION
 
 
 class DummyGame:

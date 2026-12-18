@@ -23,13 +23,10 @@ pygame.init()
 pygame.display.set_mode((1024, 768))
 
 from rpg.events import EventBus
-from rpg.companion import (
-    CompanionManager, Companion, CompanionSprite,
-    MODE_ATTACK, MODE_TANK, MODE_HEAL
-)
+from rpg.companion import CompanionManager, CompanionSprite, MODE_ATTACK, MODE_TANK, MODE_HEAL
 from rpg.world_state import WorldState
 from rpg.inventory import Inventory
-from rpg.save import SaveSystem, migrate_save, SAVE_SCHEMA_VERSION
+from rpg.save import migrate_save, SAVE_SCHEMA_VERSION
 
 
 class DummyGame:

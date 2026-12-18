@@ -1,14 +1,8 @@
 import unittest
 import os
-import shutil
-import tempfile
 import pygame
 
-from rpg.constants import (
-    STATE_PLAYING,
-    MAP_VILLAGE,
-    MAP_SUNKEN_MIRE
-)
+from rpg.constants import MAP_SUNKEN_MIRE
 from rpg.settings import SCREEN_WIDTH, SCREEN_HEIGHT
 from rpg.game import Game
 from rpg.epochs import EPOCH_DEFAULT, EPOCH_DELUGE, EPOCH_SCORCHED
@@ -141,7 +135,6 @@ class TestAuditGroup1Fixes(unittest.TestCase):
         dm = self.game.discovery_manager
         custom_leads = {"lead_sunken_mire", "lead_conspiracy", "lead_dungeon_architect"}
         dm.triggered_leads.update(custom_leads)
-        saved_leads = set(dm.triggered_leads)
 
         # Save game into test slot 97
         save_success = SaveSystem.save_game(self.game.player, self.game.quest_manager, self.game.world_manager, slot=97)

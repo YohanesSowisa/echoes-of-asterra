@@ -7,15 +7,9 @@ Emergent Leyline Purification quests, rumor propagation, and save persistence.
 import unittest
 import os
 import pygame
-from typing import Any
 
 from rpg.events import EventBus
-from rpg.constants import (
-    MAP_SUNKEN_MIRE,
-    MAP_FOREST,
-    MAP_VILLAGE,
-    QUEST_ACTIVE
-)
+from rpg.constants import MAP_SUNKEN_MIRE, MAP_FOREST
 from rpg.sunken_mire import MireManager
 from rpg.leylines import LeylineManager
 from rpg.enemy import Wolf, SporeHostWolf
@@ -24,7 +18,6 @@ from rpg.emergent_quests import EmergentQuestGenerator
 from rpg.quests import QuestManager
 from rpg.rumors import RumorBoard
 from rpg.inventory import Inventory
-from rpg.items import create_item
 
 
 class MockParticles:

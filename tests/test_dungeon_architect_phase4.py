@@ -6,13 +6,7 @@ and save/load persistence.
 """
 import unittest
 from rpg.events import EventBus
-from rpg.dungeon_architect import (
-    DungeonArchitectManager,
-    TRAP_SPIKE,
-    TRAP_PORTCULLIS,
-    TRAP_MIMIC_CHEST,
-    MAX_DUNGEON_FLOORS
-)
+from rpg.dungeon_architect import DungeonArchitectManager, TRAP_SPIKE, TRAP_PORTCULLIS
 from rpg.mythos import MythosManager
 from rpg.items import create_item
 from rpg.inventory import Inventory

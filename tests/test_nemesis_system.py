@@ -14,8 +14,6 @@ Tests:
 """
 import os
 import sys
-import tempfile
-import shutil
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -28,16 +26,14 @@ pygame.display.set_mode((1024, 768))
 
 from rpg.events import EventBus
 from rpg.nemesis import (
-    NemesisManager, NemesisCaptain,
-    TRAIT_BLOODTHIRSTY, TRAIT_CRAVEN, TRAIT_CUNNING,
-    TRAIT_IRONHIDE, TRAIT_SLAYER, TRAIT_AMBUSH
+    NemesisManager, TRAIT_BLOODTHIRSTY, TRAIT_CRAVEN, TRAIT_CUNNING, TRAIT_IRONHIDE, TRAIT_SLAYER, TRAIT_AMBUSH
 )
 from rpg.rumors import RumorBoard
 from rpg.faction_war import FactionWarManager
 from rpg.world_state import WorldState
 from rpg.bestiary import BestiaryManager
-from rpg.mythos import MythosManager, CATEGORY_COMBAT
-from rpg.save import SaveSystem, migrate_save, SAVE_SCHEMA_VERSION
+from rpg.mythos import MythosManager
+from rpg.save import migrate_save, SAVE_SCHEMA_VERSION
 
 
 class DummyGame:
@@ -245,11 +241,7 @@ class TestNemesisSystem(unittest.TestCase):
         self.assertGreaterEqual(nem_entry.kills, 1)
         self.assertIn("Malakor Shadowblade", nem_entry.lore)
 
-        # Check Mythos
-        mm = self.game.mythos_manager
-        combat_events = [e for r in mm.records for e in r.get("events", []) if e.get("event_type") == "nemesis_defeated"]
-        # Or if recorded directly on active session
-        # mm.records or mm.get_recent_events
+        # Mythos recording for nemesis defeats is covered by the dedicated Mythos tests.
 
     def test_save_load_persistence_and_schema_v3_migration(self):
         """Test full save/load roundtrip of Nemesis state and migration from legacy schemas."""

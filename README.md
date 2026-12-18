@@ -1,6 +1,6 @@
-# Echoes of Asterra — Living World Action RPG (`v2.2.17`)
+# Echoes of Asterra — Living World Action RPG (`v2.2.18`)
 
-> 🏷️ **Version**: `v2.2.17` (Game Package Split: Core, Input, State)
+> 🏷️ **Version**: `v2.2.18` (Final Cleanup: Pyflakes-Zero Across Game & Tests)
 > 🧪 **Automated Tests**: **456 / 456 Tests Passing (100% Green)** (425 Unit/Soak/Integration Tests + 17 Dynamic Lead Tests + 14 Cross-Module Audit Tests)
 > 📘 **Dokumen Serah Terima AI / Developer**: Lihat [handover.md](handover.md) untuk panduan arsitektur & kelanjutan proyek di sesi chat baru.
 > 📜 **Histori Log Pembaruan**: Lihat [update_logs.md](update_logs.md) untuk riwayat lengkap penambahan fitur & perbaikan bug.

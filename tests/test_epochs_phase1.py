@@ -12,14 +12,7 @@ from typing import Set, Tuple
 from rpg.events import EventBus
 from rpg.map_loader import MapGenerator
 from rpg.animation import tile_assets
-from rpg.epochs import (
-    EpochManager,
-    EPOCH_DEFAULT,
-    EPOCH_DELUGE,
-    EPOCH_SCORCHED,
-    EPOCH_GLACIAL,
-    WALKABLE_TILES
-)
+from rpg.epochs import EpochManager, EPOCH_DEFAULT, EPOCH_DELUGE, WALKABLE_TILES
 from rpg.constants import MAP_VILLAGE, MAP_FOREST, MAP_RUINS, MAP_LAKE, MAP_CRYPT
 from rpg.settings import TILE_SIZE
 

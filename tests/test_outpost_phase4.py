@@ -7,18 +7,10 @@ and save serialization.
 import unittest
 import os
 import pygame
-from typing import Any
 
 from rpg.events import EventBus
 from rpg.outpost import (
-    OutpostManager,
-    OutpostTowerSprite,
-    OUTPOST_COST_GOLD,
-    OUTPOST_UPGRADE_COST_LVL2,
-    OUTPOST_UPGRADE_COST_LVL3,
-    OUTPOST_TOLL_LVL1,
-    OUTPOST_TOLL_LVL2,
-    OUTPOST_TOLL_LVL3
+    OutpostManager, OutpostTowerSprite, OUTPOST_UPGRADE_COST_LVL2, OUTPOST_UPGRADE_COST_LVL3, OUTPOST_TOLL_LVL1, OUTPOST_TOLL_LVL2, OUTPOST_TOLL_LVL3
 )
 from rpg.faction_war import FactionWarManager
 from rpg.mythos import MythosManager

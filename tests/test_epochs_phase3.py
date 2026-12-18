@@ -4,19 +4,10 @@ Tests Mythos-driven epoch inheritance from past hero runs, automatic starting ep
 generational crisis dialogues for Elder Eldrin, Dennis, and Silas, and end-to-end savegame persistence.
 """
 import unittest
-import os
-import pygame
-from typing import Any, Dict, List
 
 from rpg.events import EventBus
 from rpg.mythos import MythosManager
-from rpg.epochs import (
-    EpochManager,
-    EPOCH_DEFAULT,
-    EPOCH_DELUGE,
-    EPOCH_SCORCHED,
-    EPOCH_GLACIAL
-)
+from rpg.epochs import EpochManager, EPOCH_DELUGE, EPOCH_SCORCHED, EPOCH_GLACIAL
 from rpg.npc_memory import NPCMemoryManager
 
 

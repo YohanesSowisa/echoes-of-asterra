@@ -7,18 +7,9 @@ physical tower sprite & guard spawning in world maps, and save persistence.
 import unittest
 import os
 import pygame
-from typing import Any
 
 from rpg.events import EventBus
-from rpg.outpost import (
-    OutpostManager,
-    OutpostData,
-    OutpostTowerSprite,
-    OutpostGuardNPC,
-    OUTPOST_COST_GOLD,
-    OUTPOST_MIN_STABILITY,
-    OUTPOST_DAILY_TOLL
-)
+from rpg.outpost import OutpostManager, OutpostTowerSprite, OutpostGuardNPC, OUTPOST_DAILY_TOLL
 from rpg.faction_war import FactionWarManager
 from rpg.inventory import Inventory
 

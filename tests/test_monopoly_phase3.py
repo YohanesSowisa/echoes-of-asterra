@@ -5,12 +5,7 @@ Tests Asterra Merchant Syndicate HQ construction, Gold Vault banking with +2% da
 """
 import unittest
 from rpg.events import EventBus
-from rpg.monopoly import (
-    MonopolyManager,
-    DEED_MINING,
-    DEED_HERBAL,
-    DEED_LUMBER
-)
+from rpg.monopoly import MonopolyManager, DEED_MINING, DEED_HERBAL
 from rpg.mythos import MythosManager
 
 

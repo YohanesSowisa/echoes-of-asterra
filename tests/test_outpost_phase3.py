@@ -6,19 +6,12 @@ convoy rescue rewards, destruction on timeout, and save serialization.
 import unittest
 import os
 import pygame
-from typing import Any
 
 from rpg.events import EventBus
 from rpg.outpost import OutpostManager
 from rpg.settlement import SettlementManager
 from rpg.companion import CompanionManager
-from rpg.caravan import (
-    CaravanManager,
-    CaravanEntity,
-    CARAVAN_SOVEREIGN_PLAYER,
-    CARAVAN_MERCHANT,
-    CARGO_PROVISIONS
-)
+from rpg.caravan import CaravanManager, CARGO_PROVISIONS
 from rpg.enemy import BanditRaider
 from rpg.faction_war import FactionWarManager
 from rpg.inventory import Inventory

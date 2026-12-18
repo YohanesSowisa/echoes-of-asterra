@@ -18,16 +18,7 @@ os.environ["SDL_AUDIODRIVER"] = "dummy"
 
 import pygame
 
-from rpg.constants import (
-    STATE_PLAYING,
-    MAP_VILLAGE,
-    MAP_FOREST,
-    MAP_LAKE,
-    MAP_CAVE,
-    MAP_DUNGEON,
-    MAP_RUINS,
-    MAP_SUNKEN_MIRE
-)
+from rpg.constants import MAP_VILLAGE, MAP_LAKE, MAP_SUNKEN_MIRE
 from rpg.epochs import EPOCH_DELUGE, EPOCH_DEFAULT
 from rpg.events import EventBus
 from rpg.notification import NotificationManager

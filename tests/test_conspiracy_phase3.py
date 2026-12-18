@@ -7,17 +7,16 @@ rumor propagation, and save persistence.
 import unittest
 import os
 import pygame
-from typing import Any
 
 from rpg.events import EventBus
 from rpg.conspiracy import ConspiracyManager
 from rpg.enemy import ShadowAssassin
 from rpg.faction_war import FactionWarManager
-from rpg.factions import FactionManager, FACTION_CULTISTS, FACTION_KNIGHTS
+from rpg.factions import FactionManager
 from rpg.npc_memory import NPCMemoryManager
 from rpg.rumors import RumorBoard
 from rpg.inventory import Inventory
-from rpg.quests import QuestManager, QUEST_ACTIVE, QUEST_COMPLETED
+from rpg.quests import QuestManager, QUEST_ACTIVE
 
 
 class MockParticles:

@@ -15,7 +15,7 @@ import shutil
 import unittest
 from unittest.mock import patch
 
-from rpg.paths import get_persistent_data_dir, get_saves_dir, get_save_file_path, BASE_DIR
+from rpg.paths import get_persistent_data_dir, get_saves_dir, BASE_DIR
 import rpg.save as save_mod
 import rpg.mythos as mythos_mod
 import rpg.achievements as achievements_mod

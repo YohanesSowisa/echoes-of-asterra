@@ -17,7 +17,6 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"
 os.environ["SDL_AUDIODRIVER"] = "dummy"
 
 from rpg.game import Game
-from rpg.animation import entity_assets
 from rpg.enemy import Enemy
 
 

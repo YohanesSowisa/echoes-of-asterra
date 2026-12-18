@@ -2,7 +2,6 @@ import unittest
 import os
 import pygame
 
-from rpg.constants import STATE_PLAYING, MAP_VILLAGE
 from rpg.settings import SCREEN_WIDTH, SCREEN_HEIGHT
 from rpg.game import Game
 from rpg.settlement import SPECIALIZATION_TRADE, SPECIALIZATION_MILITARY

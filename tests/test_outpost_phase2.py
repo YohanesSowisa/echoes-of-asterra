@@ -7,27 +7,13 @@ outpost arrival counts, and save serialization.
 import unittest
 import os
 import pygame
-from typing import Any
 
 from rpg.events import EventBus
 from rpg.outpost import OutpostManager
-from rpg.settlement import (
-    SettlementManager,
-    SPECIALIZATION_TRADE,
-    SPECIALIZATION_ARCANE
-)
-from rpg.companion import (
-    CompanionManager,
-    Companion,
-    MODE_TANK
-)
+from rpg.settlement import SettlementManager, SPECIALIZATION_TRADE
+from rpg.companion import CompanionManager
 from rpg.caravan import (
-    CaravanManager,
-    CaravanEntity,
-    CARAVAN_SOVEREIGN_PLAYER,
-    CARGO_PROVISIONS,
-    CARGO_REFINED_IRON,
-    CARGO_TONIC_CRATES
+    CaravanManager, CaravanEntity, CARAVAN_SOVEREIGN_PLAYER, CARGO_PROVISIONS, CARGO_REFINED_IRON
 )
 from rpg.faction_war import FactionWarManager
 from rpg.inventory import Inventory

@@ -6,7 +6,7 @@ Bandit medical herb embargoes canceling HP regeneration, and dynamic town rumor 
 import unittest
 import pygame
 from rpg.events import EventBus
-from rpg.constants import FACTION_KNIGHTS, FACTION_BANDITS
+from rpg.constants import FACTION_KNIGHTS
 from rpg.monopoly import MonopolyManager
 from rpg.economy import EconomyManager
 from rpg.faction_war import FactionWarManager

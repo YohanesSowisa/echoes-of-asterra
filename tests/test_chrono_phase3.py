@@ -7,7 +7,7 @@ import unittest
 import pygame
 from rpg.events import EventBus
 from rpg.chrono import ChronoManager
-from rpg.weather import WeatherSystem, WEATHER_TEMPORAL_RIFT, WEATHER_CLEAR
+from rpg.weather import WeatherSystem, WEATHER_TEMPORAL_RIFT
 from rpg.npc_memory import NPCMemoryManager
 from rpg.items import create_item
 from rpg.inventory import Inventory

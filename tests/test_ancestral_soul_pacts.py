@@ -6,7 +6,6 @@ cleansing rituals & cooldowns, procedural mutation rendering, social reactivity,
 import unittest
 import os
 import pygame
-from typing import Any
 
 from rpg.events import EventBus
 from rpg.pacts import (

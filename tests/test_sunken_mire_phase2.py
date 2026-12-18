@@ -10,20 +10,13 @@ import pygame
 from typing import Any
 
 from rpg.events import EventBus
-from rpg.constants import (
-    MAP_SUNKEN_MIRE,
-    MAP_VILLAGE,
-    TIDE_LOW,
-    TIDE_HIGH,
-    ELEMENT_POISON
-)
+from rpg.constants import MAP_SUNKEN_MIRE, TIDE_LOW, ELEMENT_POISON
 from rpg.sunken_mire import MireManager
 from rpg.leylines import LeylineManager
 from rpg.inventory import Inventory
 from rpg.items import create_item
 from rpg.crafting import CraftingSystem, CRAFTING_RECIPES
 from rpg.world import MireHerbSprite
-from rpg.save import SaveSystem
 
 
 class MockPlayer:
