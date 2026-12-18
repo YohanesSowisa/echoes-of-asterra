@@ -18,7 +18,7 @@ class MockPlayer:
         self.max_hp = 100.0
         self.stamina = 100.0
         self.max_stamina = 100.0
-        self.exp = 0
+        self.xp = 0
         self.level = level
         self.rect = pygame.Rect(x, y, 32, 32)
         self.inventory = Inventory(size=20)

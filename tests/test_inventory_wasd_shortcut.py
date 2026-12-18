@@ -19,8 +19,6 @@ class TestInventoryWASDShortcut(unittest.TestCase):
     def setUpClass(cls):
         pygame.init()
         cls.screen = pygame.display.set_mode((64, 64))
-        from rpg.animation import init_assets
-        init_assets()
 
     def test_quick_slot_assignment_and_usage(self):
         game = Game(self.screen)

@@ -36,7 +36,6 @@ class MockPlayer:
         self.speed = 4.0
         self.base_crit = 0.05
         self.crit_chance = 0.05
-        self.exp = 0
         self.xp = 0
         self.level = level
         self.rect = pygame.Rect(x, y, 32, 32)
@@ -46,7 +45,6 @@ class MockPlayer:
 
     def gain_xp(self, amount: int):
         self.xp += amount
-        self.exp += amount
 
 
 class MockGame:

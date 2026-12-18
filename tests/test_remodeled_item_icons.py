@@ -11,7 +11,7 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"
 os.environ["SDL_AUDIODRIVER"] = "dummy"
 
 from rpg.items import create_item
-from rpg.animation import init_assets, item_assets
+from rpg.animation import item_assets
 
 
 class TestRemodeledItemIcons(unittest.TestCase):
@@ -19,7 +19,6 @@ class TestRemodeledItemIcons(unittest.TestCase):
     def setUpClass(cls):
         pygame.init()
         cls.screen = pygame.display.set_mode((64, 64))
-        init_assets()
 
     def test_gold_coins_icon_remodel(self):
         gold = create_item("Gold Coins", 10)

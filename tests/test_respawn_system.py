@@ -18,8 +18,6 @@ class TestRespawnSystem(unittest.TestCase):
     def setUpClass(cls):
         pygame.init()
         cls.screen = pygame.display.set_mode((64, 64))
-        from rpg.animation import init_assets
-        init_assets()
 
 
     def test_dropped_item_despawn_timer(self):

@@ -11,7 +11,7 @@ from typing import Any
 
 from rpg.events import EventBus
 from rpg.map_loader import MapGenerator
-from rpg.animation import tile_assets, init_assets
+from rpg.animation import tile_assets
 from rpg.epochs import (
     EpochManager,
     EPOCH_DEFAULT,
@@ -93,7 +93,6 @@ class TestEpochsPhase2(unittest.TestCase):
     def setUpClass(cls):
         os.environ["SDL_VIDEODRIVER"] = "dummy"
         pygame.init()
-        init_assets()
 
     def setUp(self):
         self.game = MockGame()

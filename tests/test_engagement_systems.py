@@ -17,7 +17,7 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"
 os.environ["SDL_AUDIODRIVER"] = "dummy"
 
 from rpg.game import Game
-from rpg.animation import init_assets
+from rpg.animation import entity_assets
 from rpg.enemy import Enemy
 
 
@@ -26,7 +26,6 @@ class TestEngagementSystems(unittest.TestCase):
     def setUpClass(cls):
         pygame.init()
         cls.screen = pygame.display.set_mode((1024, 768))
-        init_assets()
 
     def setUp(self):
         self.game = Game(self.screen)

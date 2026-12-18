@@ -268,7 +268,7 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 - [x] **P3-7** `Inventory.add_item` bisa partial-add lalu return False (`rpg/inventory.py:62-87`); caller seperti chest bisa kehilangan sisa stack.
 - [x] **P3-8** Atribut yang dibaca tapi tidak pernah di-set: `enemies_in_combat`, `current_floor`, `kill_count`, `hazard_tiles`, `is_nemesis`.
 - [x] **P3-9** Helper mati `math_sin` (`rpg/map_loader.py:813`).
-- [ ] **P3-10** Tidak ada konfigurasi lint/format/typecheck/coverage.
+- [x] **P3-10** Tidak ada konfigurasi lint/format/typecheck/coverage. **v2.2.13:** `pyproject.toml` (pytest, coverage, ruff) + tooling di `requirements-dev.txt`.
 
 ### 5.2 Performa
 
@@ -285,10 +285,10 @@ Benchmark headless (Update+Draw, 180 frame): Village 2.62 ms, Forest 2.29 ms, Du
 ### 5.3 Tests & CI
 
 - [x] **P3-18** **CI merah:** `.github/workflows/build.yml:46-48` menjalankan `python -m unittest discover -s tests`, padahal `init_assets()` sudah async (`rpg/animation.py:94`) dan beberapa test memanggilnya sinkron (mis. `tests/test_engagement_systems.py:29`). Job test gagal → build executable tidak pernah berjalan. Tambahkan bootstrap async + SDL dummy. **Fixed in v2.2.5:** CI memakai `tests/run_suite.py`.
-- [ ] **P3-19** Test tidak terisolasi: `tests.test_save_migration` dan `tests.test_paths_and_persistence` gagal bila dijalankan sendiri tanpa modul lain yang lebih dulu menginisialisasi aset.
-- [ ] **P3-20** Mock menyimpang dari kelas asli: `MockPlayer.exp` (chrono), `MockWorldManager` (recall), dll. Tambahkan test integrasi memakai kelas asli.
+- [x] **P3-19** Test tidak terisolasi: `tests.test_save_migration` dan `tests.test_paths_and_persistence` gagal bila dijalankan sendiri tanpa modul lain yang lebih dulu menginisialisasi aset.
+- [x] **P3-20** Mock menyimpang dari kelas asli: `MockPlayer.exp` (chrono), `MockWorldManager` (recall), dll. Tambahkan test integrasi memakai kelas asli.
 - [x] **P3-21** Tidak ada smoke test `load_map` semua map; soak test hanya Village/Forest/Lake (`tests/test_integration_full_simulation.py:27-29`) sehingga crash Mire lolos. **Fixed in v2.2.5:** `test_every_map_loads_updates_and_draws` ditambahkan.
-- [ ] **P3-22** Tidak ada coverage measurement; tidak ada test untuk kelengkapan save payload, reset New Game, atau lifecycle death loot.
+- [x] **P3-22** Tidak ada coverage measurement; tidak ada test untuk kelengkapan save payload, reset New Game, atau lifecycle death loot.
 
 ### 5.4 Dokumentasi
 
@@ -452,7 +452,7 @@ Batch 5 dikerjakan satu modul per commit, berurutan dari risiko terendah. Setiap
 | **5.1 Hygiene & Data Integrity** | P3-2 unused imports, P3-3 key duplikat `ITEM_DATABASE`, P3-4 satu implementasi sorting, P3-9 helper mati `math_sin`, P3-23..27 sinkronisasi dokumentasi | Rendah | [x] v2.2.10 |
 | **5.2 Error Handling & EventBus** | P3-5 audit 59 `except Exception` (log, bukan `pass`), P3-6 EventBus logging + strict mode untuk test, P3-7 `Inventory.add_item` atomik, P3-8 atribut `getattr` yang tidak pernah di-set | Sedang | [x] v2.2.11 |
 | **5.3 Performance: Render & Particles** | P3-11 cache surface partikel cuaca, P3-12 cache surface sprite world, P3-13 cache fade `DamageNumber`, P3-14 cache font indicator, P3-15 yield saat generation `init_assets`, P3-16 `end_sample` profiling; benchmark sebelum/sesudah | Sedang | [x] v2.2.12 |
-| **5.4 Test Infrastructure & Tooling** | P3-10 konfigurasi lint/format/coverage, P3-19 isolasi test per modul, P3-20 kurangi mock divergence, P3-22 ukur coverage | Sedang | [ ] |
+| **5.4 Test Infrastructure & Tooling** | P3-10 konfigurasi lint/format/coverage, P3-19 isolasi test per modul, P3-20 kurangi mock divergence, P3-22 ukur coverage | Sedang | [x] v2.2.13 |
 | **5.5 Pecah `ui.py`** | P3-1 untuk `ui.py` (4153 baris) | Tinggi | [ ] |
 | **5.6 Pecah `world.py`** | P3-1 untuk `world.py` (1487 baris) | Tinggi | [ ] |
 | **5.7 Pecah `enemy.py`** | P3-1 untuk `enemy.py` (1598 baris) | Tinggi | [ ] |
