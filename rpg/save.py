@@ -11,7 +11,7 @@ from rpg.items import create_item
 
 logger = logging.getLogger("SaveSystem")
 
-from rpg.paths import get_saves_dir, get_save_file_path
+from rpg.paths import get_save_file_path
 
 SAVE_SCHEMA_VERSION = 9
 
@@ -348,7 +348,6 @@ class SaveSystem:
     @staticmethod
     def rename_slot(slot: int, new_name: str) -> bool:
         """Modifies the slot name in an existing save file."""
-        import json
         filename = get_save_path(slot)
         raw_data = SaveSystem._read_save_json(slot, filename)
         if not raw_data:
@@ -374,16 +373,147 @@ class SaveSystem:
         return False
 
     @staticmethod
+    @staticmethod
+    def build_save_payload(player: Any, quest_manager: Any, world_manager: Any, slot_name: str = "Hero", include_chrono: bool = True) -> Dict[str, Any]:
+        """
+        Builds the complete serialized game state payload without touching disk.
+        Used by save_game and by the Chrono timeline snapshot engine.
+        """
+        import datetime
+        now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+        final_slot_name = slot_name
+
+        # 1. Player Info
+        inventory_list = [_serialize_item(item) for item in player.inventory.slots]
+        equipment_dict = {slot: _serialize_item(item) for slot, item in player.equipment.slots.items()}
+
+        player_data = {
+            "slot_name": final_slot_name,
+            "save_date": now,
+            "level": player.level,
+            "xp": player.xp,
+            "xp_needed": player.xp_needed,
+            "gold": player.gold,
+            "hp": player.hp,
+            "mana": player.mana,
+            "stamina": player.stamina,
+            "base_max_hp": player.base_max_hp,
+            "base_max_mana": player.base_max_mana,
+            "base_atk": player.base_atk,
+            "base_def": player.base_def,
+            "base_magic": player.base_magic,
+            "base_speed": player.base_speed,
+            "base_crit": player.base_crit,
+            "pos_x": player.pos.x,
+            "pos_y": player.pos.y,
+            "current_map": world_manager.current_map_name,
+            "inventory": inventory_list,
+            "equipment": equipment_dict,
+            "skills_unlocked": [name for name, s in player.skill_manager.skills.items() if s.unlocked],
+            "waterstrider_timer": getattr(player, "waterstrider_timer", 0.0),
+            "cleansing_draught_timer": getattr(player, "cleansing_draught_timer", 0.0),
+            "leyline_surge_timer": getattr(player, "leyline_surge_timer", 0.0),
+            "quick_slots": {str(k): v for k, v in player.inventory.quick_slots.items()},
+        }
+
+        # 2. Quest Progress
+        quest_data = {}
+        for q_id, quest in quest_manager.quests.items():
+            obj_progress = [obj.current_count for obj in quest.objectives]
+            quest_data[q_id] = {
+                "status": quest.status,
+                "progress": obj_progress
+            }
+
+        # 3. World State
+        world_data = {
+            "chests_opened": world_manager.chests_opened,
+            "boss_defeated": world_manager.boss_defeated,
+            "leviathan_defeated": getattr(world_manager, "leviathan_defeated", False),
+            "activated_waypoints": list(world_manager.activated_waypoints),
+            "dungeon_depth": world_manager.dungeon_depth,
+            "persistent_dropped_items": {
+                map_name: [
+                    {
+                        "pos": list(entry["pos"]),
+                        "item": _serialize_item(entry["item"]),
+                        "despawn_timer": entry.get("despawn_timer", 0.0),
+                    }
+                    for entry in entries
+                ]
+                for map_name, entries in world_manager.persistent_dropped_items.items()
+            }
+        }
+
+        # Combine
+        save_payload = {
+            "save_schema_version": SAVE_SCHEMA_VERSION,
+            "player": player_data,
+            "quests": quest_data,
+            "world": world_data
+        }
+
+        if hasattr(player, "game"):
+            if hasattr(player.game, "living_world"):
+                save_payload["living_world"] = player.game.living_world.to_dict()
+                if hasattr(player.game.living_world, "progression"):
+                    save_payload["progression"] = player.game.living_world.progression.to_dict()
+            if hasattr(player.game, "world_state"):
+                save_payload["world_simulation"] = player.game.world_state.to_dict()
+            if hasattr(player.game, "factions"):
+                save_payload["factions"] = player.game.factions.to_dict()
+            if hasattr(player.game, "npc_memory"):
+                save_payload["npc_memories"] = player.game.npc_memory.to_dict()
+            if hasattr(player.game, "reputation_manager"):
+                save_payload["social_reputation"] = player.game.reputation_manager.to_dict()
+            if hasattr(player.game, "memory_manager"):
+                save_payload["decay_memories"] = player.game.memory_manager.to_dict()
+            if hasattr(player.game, "ecology"):
+                save_payload["ecology"] = player.game.ecology.to_dict()
+            if hasattr(player.game, "tutorial_flags"):
+                save_payload["tutorial_flags"] = list(player.game.tutorial_flags)
+            if hasattr(player.game, "difficulty_profile"):
+                save_payload["difficulty_profile"] = player.game.difficulty_profile
+            if hasattr(player.game, "nemesis_manager"):
+                save_payload["nemesis"] = player.game.nemesis_manager.to_dict()
+            if hasattr(player.game, "companion_manager"):
+                save_payload["companions"] = player.game.companion_manager.to_dict()
+            if hasattr(player.game, "festival_manager"):
+                save_payload["festival"] = player.game.festival_manager.to_dict()
+            if hasattr(player.game, "pact_manager"):
+                save_payload["pacts"] = player.game.pact_manager.to_dict()
+            if hasattr(player.game, "mire_manager"):
+                save_payload["sunken_mire"] = player.game.mire_manager.to_dict()
+            if hasattr(player.game, "leyline_manager"):
+                save_payload["leylines"] = player.game.leyline_manager.to_dict()
+            if hasattr(player.game, "conspiracy_manager"):
+                save_payload["conspiracy"] = player.game.conspiracy_manager.to_dict()
+            if hasattr(player.game, "outpost_manager"):
+                save_payload["outposts"] = player.game.outpost_manager.to_dict()
+            if hasattr(player.game, "epoch_manager"):
+                save_payload["epochs"] = player.game.epoch_manager.to_dict()
+            if hasattr(player.game, "monopoly_manager"):
+                save_payload["monopoly"] = player.game.monopoly_manager.to_dict()
+            if hasattr(player.game, "dungeon_architect"):
+                save_payload["dungeon_architect"] = player.game.dungeon_architect.to_dict()
+            if include_chrono and hasattr(player.game, "chrono_manager"):
+                save_payload["chrono"] = player.game.chrono_manager.to_dict()
+            if hasattr(player.game, "discovery_manager"):
+                save_payload["discovery"] = player.game.discovery_manager.to_dict()
+
+
+
+        return save_payload
+
+    @staticmethod
     def save_game(player: Any, quest_manager: Any, world_manager: Any, slot: int = 1, slot_name: str = None) -> bool:
 
         """
         Gathers player, quest, and world state, serializes them to JSON,
         and writes them to the save file. Returns True if successful.
         """
-        import datetime
         filename = get_save_path(slot)
-        now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-        
+
         existing_name = f"Hero {slot}"
         old_data = SaveSystem._read_save_json(slot, filename)
         if old_data:
@@ -391,157 +521,28 @@ class SaveSystem:
                 existing_name = old_data.get("player", {}).get("slot_name", existing_name)
             except Exception as e:
                 logger.warning("Failed reading existing slot name from %s: %s", filename, e, exc_info=True)
-                
+
         final_slot_name = slot_name if slot_name is not None else existing_name
-        
+
         try:
-            # 1. Player Info
-            inventory_list = [_serialize_item(item) for item in player.inventory.slots]
-            equipment_dict = {slot: _serialize_item(item) for slot, item in player.equipment.slots.items()}
-
-            player_data = {
-                "slot_name": final_slot_name,
-                "save_date": now,
-                "level": player.level,
-                "xp": player.xp,
-                "xp_needed": player.xp_needed,
-                "gold": player.gold,
-                "hp": player.hp,
-                "mana": player.mana,
-                "stamina": player.stamina,
-                "base_max_hp": player.base_max_hp,
-                "base_max_mana": player.base_max_mana,
-                "base_atk": player.base_atk,
-                "base_def": player.base_def,
-                "base_magic": player.base_magic,
-                "base_speed": player.base_speed,
-                "base_crit": player.base_crit,
-                "pos_x": player.pos.x,
-                "pos_y": player.pos.y,
-                "current_map": world_manager.current_map_name,
-                "inventory": inventory_list,
-                "equipment": equipment_dict,
-                "skills_unlocked": [name for name, s in player.skill_manager.skills.items() if s.unlocked],
-                "waterstrider_timer": getattr(player, "waterstrider_timer", 0.0),
-                "cleansing_draught_timer": getattr(player, "cleansing_draught_timer", 0.0),
-                "leyline_surge_timer": getattr(player, "leyline_surge_timer", 0.0),
-                "quick_slots": {str(k): v for k, v in player.inventory.quick_slots.items()},
-            }
-
-            # 2. Quest Progress
-            quest_data = {}
-            for q_id, quest in quest_manager.quests.items():
-                obj_progress = [obj.current_count for obj in quest.objectives]
-                quest_data[q_id] = {
-                    "status": quest.status,
-                    "progress": obj_progress
-                }
-
-            # 3. World State
-            world_data = {
-                "chests_opened": world_manager.chests_opened,
-                "boss_defeated": world_manager.boss_defeated,
-                "leviathan_defeated": getattr(world_manager, "leviathan_defeated", False),
-                "activated_waypoints": list(world_manager.activated_waypoints),
-                "dungeon_depth": world_manager.dungeon_depth,
-                "persistent_dropped_items": {
-                    map_name: [
-                        {
-                            "pos": list(entry["pos"]),
-                            "item": _serialize_item(entry["item"]),
-                            "despawn_timer": entry.get("despawn_timer", 0.0),
-                        }
-                        for entry in entries
-                    ]
-                    for map_name, entries in world_manager.persistent_dropped_items.items()
-                }
-            }
-
-            # Combine
-            save_payload = {
-                "save_schema_version": SAVE_SCHEMA_VERSION,
-                "player": player_data,
-                "quests": quest_data,
-                "world": world_data
-            }
-
-            if hasattr(player, "game"):
-                if hasattr(player.game, "living_world"):
-                    save_payload["living_world"] = player.game.living_world.to_dict()
-                    if hasattr(player.game.living_world, "progression"):
-                        save_payload["progression"] = player.game.living_world.progression.to_dict()
-                if hasattr(player.game, "world_state"):
-                    save_payload["world_simulation"] = player.game.world_state.to_dict()
-                if hasattr(player.game, "factions"):
-                    save_payload["factions"] = player.game.factions.to_dict()
-                if hasattr(player.game, "npc_memory"):
-                    save_payload["npc_memories"] = player.game.npc_memory.to_dict()
-                if hasattr(player.game, "reputation_manager"):
-                    save_payload["social_reputation"] = player.game.reputation_manager.to_dict()
-                if hasattr(player.game, "memory_manager"):
-                    save_payload["decay_memories"] = player.game.memory_manager.to_dict()
-                if hasattr(player.game, "ecology"):
-                    save_payload["ecology"] = player.game.ecology.to_dict()
-                if hasattr(player.game, "tutorial_flags"):
-                    save_payload["tutorial_flags"] = list(player.game.tutorial_flags)
-                if hasattr(player.game, "difficulty_profile"):
-                    save_payload["difficulty_profile"] = player.game.difficulty_profile
-                if hasattr(player.game, "nemesis_manager"):
-                    save_payload["nemesis"] = player.game.nemesis_manager.to_dict()
-                if hasattr(player.game, "companion_manager"):
-                    save_payload["companions"] = player.game.companion_manager.to_dict()
-                if hasattr(player.game, "festival_manager"):
-                    save_payload["festival"] = player.game.festival_manager.to_dict()
-                if hasattr(player.game, "pact_manager"):
-                    save_payload["pacts"] = player.game.pact_manager.to_dict()
-                if hasattr(player.game, "mire_manager"):
-                    save_payload["sunken_mire"] = player.game.mire_manager.to_dict()
-                if hasattr(player.game, "leyline_manager"):
-                    save_payload["leylines"] = player.game.leyline_manager.to_dict()
-                if hasattr(player.game, "conspiracy_manager"):
-                    save_payload["conspiracy"] = player.game.conspiracy_manager.to_dict()
-                if hasattr(player.game, "outpost_manager"):
-                    save_payload["outposts"] = player.game.outpost_manager.to_dict()
-                if hasattr(player.game, "epoch_manager"):
-                    save_payload["epochs"] = player.game.epoch_manager.to_dict()
-                if hasattr(player.game, "monopoly_manager"):
-                    save_payload["monopoly"] = player.game.monopoly_manager.to_dict()
-                if hasattr(player.game, "dungeon_architect"):
-                    save_payload["dungeon_architect"] = player.game.dungeon_architect.to_dict()
-                if hasattr(player.game, "chrono_manager"):
-                    save_payload["chrono"] = player.game.chrono_manager.to_dict()
-                if hasattr(player.game, "discovery_manager"):
-                    save_payload["discovery"] = player.game.discovery_manager.to_dict()
-
-
+            save_payload = SaveSystem.build_save_payload(player, quest_manager, world_manager, slot_name=final_slot_name)
             SaveSystem._write_save_json(slot, filename, save_payload)
-                
+
             print(f"Save: Successfully saved game state to {filename}.")
             return True
-            
+
         except Exception as e:
             logger.error("Failed to write save file %s: %s", filename, e, exc_info=True)
             print(f"Save Error: Failed to write save file. Details: {e}")
             return False
 
     @staticmethod
-    def load_game(player: Any, quest_manager: Any, world_manager: Any, slot: int = 1) -> bool:
+    def apply_save_payload(save_payload: Dict[str, Any], player: Any, quest_manager: Any, world_manager: Any) -> bool:
         """
-        Reads save file from disk, auto-migrates older schemas, restores all player properties,
-        rebuilds inventories, equips gear, updates quests, and spawns the map.
-        Returns True if successful.
+        Applies an already-migrated save payload to the live game objects.
+        Returns True on success. Used by load_game and Chrono rewind.
         """
-        filename = get_save_path(slot)
-        raw_payload = SaveSystem._read_save_json(slot, filename)
-        
-        if not raw_payload:
-            print(f"Save: No save game file found for slot {slot}.")
-            return False
-
         try:
-
-            save_payload = migrate_save(raw_payload)
-
             # Reset all run-scoped systems before applying the save (global systems are preserved)
             game = getattr(player, "game", None)
             if game is not None and hasattr(game, "reset_run_state"):
@@ -719,10 +720,32 @@ class SaveSystem:
                 player.hitbox.center = (int(saved_x), int(saved_y))
                 player.rect.center = player.hitbox.center
 
-            print(f"Save: Successfully loaded game state from {filename}.")
+            print("Save: Successfully applied save payload.")
             return True
 
         except Exception as e:
-            logger.error("Failed to restore save state from %s: %s", filename, e, exc_info=True)
+            logger.error("Failed to apply save payload: %s", e, exc_info=True)
             print(f"Load Error: Failed to restore save state. Details: {e}")
             return False
+
+    @staticmethod
+    def load_game(player: Any, quest_manager: Any, world_manager: Any, slot: int = 1) -> bool:
+        """
+        Reads save file from disk, auto-migrates older schemas, and applies it.
+        Returns True if successful.
+        """
+        filename = get_save_path(slot)
+        raw_payload = SaveSystem._read_save_json(slot, filename)
+
+        if not raw_payload:
+            print(f"Save: No save game file found for slot {slot}.")
+            return False
+
+        try:
+            save_payload = migrate_save(raw_payload)
+        except Exception as e:
+            logger.error("Failed to migrate save %s: %s", filename, e, exc_info=True)
+            print(f"Load Error: Failed to migrate save file. Details: {e}")
+            return False
+
+        return SaveSystem.apply_save_payload(save_payload, player, quest_manager, world_manager)

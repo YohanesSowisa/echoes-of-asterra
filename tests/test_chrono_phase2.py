@@ -82,6 +82,7 @@ class TestChronoPhase2(unittest.TestCase):
         # Advance to Day 3 at specific position
         self.game.day = 3
         self.player.rect.x, self.player.rect.y = 350, 420
+        expected_pos = (float(self.player.rect.centerx), float(self.player.rect.centery))
         self.player.inventory.add_item(create_item("Chrono-Weaver Hourglass", 1))
 
         succ, msg, _ = self.chrono.execute_temporal_rewind(self.game, days_to_rewind=2)
@@ -91,7 +92,7 @@ class TestChronoPhase2(unittest.TestCase):
         # Check Temporal Fracture
         self.assertEqual(len(self.chrono.active_fractures), 1)
         fracture = self.chrono.active_fractures[0]
-        self.assertEqual(fracture.pos, (350.0, 420.0))
+        self.assertEqual(fracture.pos, expected_pos)
         self.assertEqual(fracture.map_name, "village")
         self.assertEqual(fracture.created_day, 3)
 
@@ -115,6 +116,7 @@ class TestChronoPhase2(unittest.TestCase):
 
         self.player.inventory.add_item(create_item("Chrono-Weaver Hourglass", 1))
 
+        expected_pos = (float(self.player.rect.centerx), float(self.player.rect.centery))
         succ, _, _ = self.chrono.execute_temporal_rewind(self.game, days_to_rewind=3)
         self.assertTrue(succ)
 
@@ -125,7 +127,7 @@ class TestChronoPhase2(unittest.TestCase):
         self.assertEqual(dop.hp, 150.0)
         self.assertEqual(dop.equipped_weapon, "Voidbrand Scythe")
         self.assertEqual(dop.equipped_armor, "Leather Chest")
-        self.assertEqual(dop.pos, (200.0, 300.0))
+        self.assertEqual(dop.pos, expected_pos)
         self.assertTrue(dop.is_active)
 
     def test_chrono_doppelganger_enemy_class(self):

@@ -386,7 +386,9 @@ class TestIntegrationFullSimulation(unittest.TestCase):
             self.assertTrue(triggered, f"Pillar event '{event_name}' was not triggered during simulation!")
 
         final_day = self.game.world_state.day
-        self.assertGreaterEqual(final_day, total_days_target, f"Simulation reached day {final_day} (expected >= {total_days_target})")
+        # The deliberate Chrono rewind at Day 27 rolls the calendar back 2 days
+        min_expected_day = total_days_target - (2 if events_triggered["chrono_rewind"] else 0)
+        self.assertGreaterEqual(final_day, min_expected_day, f"Simulation reached day {final_day} (expected >= {min_expected_day})")
 
         # Invariants check on completion
         self._assert_invariants(final_day)
@@ -730,6 +732,57 @@ class TestBatch3Regressions(unittest.TestCase):
 
         leeches = [e for e in g.enemies if type(e).__name__ == "BogLeech"]
         self.assertEqual(len(leeches), 2)
+
+
+class TestChronoPayloadRewind(unittest.TestCase):
+    """Regression coverage for the B' Chrono rewind: full save payload snapshots and restore."""
+
+    def setUp(self) -> None:
+        pygame.init()
+        self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+        self.game = Game(self.screen)
+        self.game.start_new_game()
+        self.chrono = self.game.chrono_manager
+        self.chrono.history.clear()
+
+    def test_day_change_records_snapshot_automatically(self) -> None:
+        """day_changed must capture a snapshot even without an explicit game_state argument."""
+        self.chrono._on_day_changed(day=self.game.day)
+        self.assertEqual(len(self.chrono.history), 1)
+        self.assertTrue(self.chrono.history[0].save_payload)
+
+    def test_snapshot_payload_does_not_nest_chrono(self) -> None:
+        """A snapshot payload must exclude Chrono itself to avoid recursive history."""
+        self.chrono._on_day_changed(day=self.game.day)
+        self.assertNotIn("chrono", self.chrono.history[0].save_payload)
+
+    def test_rewind_restores_full_payload_state(self) -> None:
+        """Rewinding must restore gold, XP, position, waypoints and day from the payload."""
+        g = self.game
+        self.chrono._on_day_changed(day=g.day)
+        snap_gold = g.player.gold
+        snap_xp = g.player.xp
+        snap_pos = (g.player.pos.x, g.player.pos.y)
+
+        g.player.gold = 999
+        g.player.xp = 12345
+        g.player.pos.update(500, 500)
+        g.world_manager.activated_waypoints.add("forest")
+        g.living_world.scheduler.day = 5
+        g.player.inventory.add_item(create_item("Chrono-Weaver Hourglass", 1))
+
+        ok, _, target = self.chrono.execute_temporal_rewind(g, days_to_rewind=1)
+
+        self.assertTrue(ok)
+        self.assertIsNotNone(target)
+        self.assertEqual(g.player.gold, snap_gold)
+        self.assertEqual(g.player.xp, snap_xp)
+        self.assertEqual((g.player.pos.x, g.player.pos.y), snap_pos)
+        self.assertEqual(g.world_manager.activated_waypoints, {"village"})
+        self.assertEqual(g.living_world.scheduler.day, 1)
+        self.assertFalse(g.player.inventory.has_item("Chrono-Weaver Hourglass", 1))
+        self.assertIsNotNone(self.chrono.active_doppelganger)
+        self.assertEqual(self.chrono.total_rewinds_performed, 1)
 
 
 if __name__ == "__main__":

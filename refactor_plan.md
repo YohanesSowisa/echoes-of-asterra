@@ -140,7 +140,7 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 - **Bukti tambahan:** `can_fast_travel` mengecek `game.enemies_in_combat` (`rpg/world.py:744`), atribut yang tidak pernah di-set.
 - **Perbaikan:** menu fast travel dari obelisk, atau gambar marker semua region aktif di minimap dan izinkan klik; set flag combat.
 
-### [ ] P1-11 · Chrono rewind tidak berfungsi (snapshot tidak pernah dibuat, restore salah)
+### [x] P1-11 · Chrono rewind tidak berfungsi (snapshot tidak pernah dibuat, restore salah)
 
 - **Keputusan Q9 = B':** rewind penuh untuk **state simulasi** dengan memakai ulang SaveSystem; state global (achievements/bestiary/mythos, Q2=A) dan state ephemeral (particle, projectile, panel UI) dikecualikan.
 - **Bukti blocker:** `ChronoManager` hanya mencatat snapshot dari `_on_day_changed` bila menerima `game_state` (`rpg/chrono.py:172-174`), tetapi event `day_changed` hanya mengirim `day` dan `season` (`rpg/scheduler.py:167`, `rpg/world_state.py:195`). `record_snapshot` tidak dipanggil di tempat lain → history kosong dan rewind tidak bisa dipakai di game nyata; test mengisinya manual.

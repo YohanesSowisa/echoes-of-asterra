@@ -33,6 +33,7 @@ class TimelineSnapshot:
     defeated_bosses: List[str] = field(default_factory=list)
     world_flags: Dict[str, Any] = field(default_factory=dict)
     timestamp: float = 0.0
+    save_payload: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -52,7 +53,8 @@ class TimelineSnapshot:
             "quest_states": self.quest_states,
             "defeated_bosses": self.defeated_bosses,
             "world_flags": self.world_flags,
-            "timestamp": self.timestamp
+            "timestamp": self.timestamp,
+            "save_payload": self.save_payload
         }
 
     @classmethod
@@ -74,7 +76,8 @@ class TimelineSnapshot:
             quest_states=data.get("quest_states", {}),
             defeated_bosses=data.get("defeated_bosses", []),
             world_flags=data.get("world_flags", {}),
-            timestamp=float(data.get("timestamp", 0.0))
+            timestamp=float(data.get("timestamp", 0.0)),
+            save_payload=data.get("save_payload", {})
         )
 
 
@@ -158,6 +161,7 @@ class ChronoManager:
     """
     def __init__(self, event_bus: Optional[EventBus] = None) -> None:
         self.event_bus = event_bus
+        self.game_reference: Optional[Any] = None
         self.history: List[TimelineSnapshot] = []
         self.active_fractures: List[TemporalFracture] = []
         self.active_doppelganger: Optional[ChronoDoppelgangerProfile] = None
@@ -169,8 +173,9 @@ class ChronoManager:
             self.event_bus.subscribe("day_changed", self._on_day_changed)
 
     def _on_day_changed(self, day: int = 1, game_state: Optional[Any] = None, **kwargs: Any) -> None:
-        if game_state:
-            self.record_snapshot(game_state)
+        target = game_state or self.game_reference
+        if target:
+            self.record_snapshot(target)
 
     def reset(self) -> None:
         """Resets the Chrono Manager to clean initial state."""
@@ -196,15 +201,18 @@ class ChronoManager:
         player_stamina = getattr(player, "stamina", 100.0) if player else 100.0
         player_max_stamina = getattr(player, "max_stamina", 100.0) if player else 100.0
         player_gold = getattr(player, "gold", 0) if player else 0
-        player_exp = getattr(player, "exp", 0) if player else 0
+        player_exp = getattr(player, "xp", 0) if player else 0
         player_level = getattr(player, "level", 1) if player else 1
 
-        if player and hasattr(player, "rect"):
-            player_pos = (float(player.rect.x), float(player.rect.y))
+        if player and hasattr(player, "pos"):
+            player_pos = (float(player.pos.x), float(player.pos.y))
+        elif player and hasattr(player, "rect"):
+            player_pos = (float(player.rect.centerx), float(player.rect.centery))
         else:
             player_pos = (100.0, 100.0)
 
-        player_map = getattr(game, "current_map_name", "village")
+        world_manager = getattr(game, "world_manager", None)
+        player_map = getattr(world_manager, "current_map_name", None) or getattr(game, "current_map_name", "village")
 
         # Capture serialized inventory
         inventory_data = []
@@ -237,6 +245,19 @@ class ChronoManager:
         defeated_bosses = list(getattr(game, "defeated_bosses", []))
         world_flags = dict(getattr(game, "world_flags", {}))
 
+        # Capture a complete restorable payload reusing the SaveSystem serializer
+        save_payload: Dict[str, Any] = {}
+        if player is not None and getattr(game, "quest_manager", None) is not None and world_manager is not None:
+            from rpg.save import SaveSystem
+            try:
+                save_payload = SaveSystem.build_save_payload(
+                    player, game.quest_manager, world_manager,
+                    slot_name="Chrono Snapshot", include_chrono=False
+                )
+            except Exception as e:
+                import logging
+                logging.getLogger("Chrono").warning("Failed to capture full chrono snapshot payload: %s", e)
+
         snapshot = TimelineSnapshot(
             day=day,
             time_of_day=time_of_day,
@@ -254,6 +275,7 @@ class ChronoManager:
             quest_states=quest_states,
             defeated_bosses=defeated_bosses,
             world_flags=world_flags,
+            save_payload=save_payload,
             timestamp=time.time()
         )
 
@@ -336,8 +358,14 @@ class ChronoManager:
             if a_item:
                 armor_name = getattr(a_item, "name", "Temporal Plate")
 
-        pre_pos = (float(getattr(player.rect, "x", 100)), float(getattr(player.rect, "y", 100))) if player and hasattr(player, "rect") else (100.0, 100.0)
-        pre_map = getattr(game, "current_map_name", "village")
+        if player and hasattr(player, "pos"):
+            pre_pos = (float(player.pos.x), float(player.pos.y))
+        elif player and hasattr(player, "rect"):
+            pre_pos = (float(player.rect.centerx), float(player.rect.centery))
+        else:
+            pre_pos = (100.0, 100.0)
+        pre_wm = getattr(game, "world_manager", None)
+        pre_map = getattr(pre_wm, "current_map_name", "village") if pre_wm else "village"
 
         # Spawn Temporal Fracture
         fracture_id = f"fracture_{curr_day}_{int(pre_pos[0])}_{int(pre_pos[1])}"
@@ -347,11 +375,11 @@ class ChronoManager:
             map_name=pre_map,
             created_day=curr_day
         )
-        self.active_fractures.append(fracture)
+        # Registered in active_fractures only after the rollback succeeds
 
         # Spawn Chrono-Doppelganger Profile
         dop_id = f"doppelganger_{curr_day}"
-        self.active_doppelganger = ChronoDoppelgangerProfile(
+        dop_profile = ChronoDoppelgangerProfile(
             doppelganger_id=dop_id,
             name="Chrono-Doppelganger",
             level=pre_level,
@@ -365,61 +393,73 @@ class ChronoManager:
             is_active=True
         )
 
+        # Preserve Chrono meta-state across the rollback (snapshots exclude chrono itself)
+        preserved_history = list(self.history)
+        preserved_rewinds = self.total_rewinds_performed
+        preserved_days = self.total_days_rewound
+        preserved_sentinel = self.is_sentinel_defeated
+        preserved_prestige = self.prestige_title
+
         # Apply Atomic Rollback to Game & Player
-        if hasattr(game, "day"):
-            game.day = target_snapshot.day
+        applied = False
+        if target_snapshot.save_payload:
+            from rpg.save import SaveSystem
+            applied = SaveSystem.apply_save_payload(
+                target_snapshot.save_payload,
+                player,
+                getattr(game, "quest_manager", None),
+                getattr(game, "world_manager", None),
+            )
+        else:
+            # Legacy fallback for snapshots recorded before the payload engine
+            if hasattr(game, "day"):
+                game.day = target_snapshot.day
+            if hasattr(game, "time_of_day"):
+                game.time_of_day = target_snapshot.time_of_day
+            if player:
+                player.hp = target_snapshot.player_hp
+                player.stamina = target_snapshot.player_stamina
+                player.gold = target_snapshot.player_gold
+                player.xp = target_snapshot.player_exp
+                player.level = target_snapshot.player_level
+                px, py = int(target_snapshot.player_pos[0]), int(target_snapshot.player_pos[1])
+                if hasattr(player, "pos"):
+                    player.pos.update(px, py)
+                if hasattr(player, "hitbox"):
+                    player.hitbox.center = (px, py)
+                if hasattr(player, "rect"):
+                    player.rect.center = (px, py)
+                if hasattr(player, "inventory") and player.inventory:
+                    from rpg.items import create_item
+                    player.inventory.slots = [None] * player.inventory.size
+                    for item_dict in target_snapshot.inventory_data:
+                        item_name = item_dict.get("name", "")
+                        qty = item_dict.get("quantity", item_dict.get("qty", 1))
+                        if item_name:
+                            item_obj = create_item(item_name, qty)
+                            if item_obj:
+                                player.inventory.add_item(item_obj)
+            if hasattr(game, "defeated_bosses"):
+                game.defeated_bosses = list(target_snapshot.defeated_bosses)
+            if hasattr(game, "world_flags"):
+                game.world_flags = dict(target_snapshot.world_flags)
+            if getattr(game, "quest_manager", None) and target_snapshot.quest_states:
+                if hasattr(game.quest_manager, "from_dict"):
+                    game.quest_manager.from_dict(target_snapshot.quest_states)
+            applied = True
 
-        if hasattr(game, "time_of_day"):
-            game.time_of_day = target_snapshot.time_of_day
+        if not applied:
+            return False, "Failed to restore the timeline snapshot.", None
 
-        if player:
-            player.hp = target_snapshot.player_hp
-            player.max_hp = target_snapshot.player_max_hp
-            player.stamina = target_snapshot.player_stamina
-            player.max_stamina = target_snapshot.player_max_stamina
-            player.gold = target_snapshot.player_gold
-            player.exp = target_snapshot.player_exp
-            player.level = target_snapshot.player_level
-
-            if hasattr(player, "rect"):
-                player.rect.x = int(target_snapshot.player_pos[0])
-                player.rect.y = int(target_snapshot.player_pos[1])
-
-            # Restore Inventory Cleanly
-            if hasattr(player, "inventory") and player.inventory:
-                from rpg.items import create_item
-                player.inventory.slots = [None] * player.inventory.size
-                for item_dict in target_snapshot.inventory_data:
-                    item_name = item_dict.get("name", "")
-                    qty = item_dict.get("quantity", item_dict.get("qty", 1))
-                    if item_name:
-                        item_obj = create_item(item_name, qty)
-                        if item_obj:
-                            player.inventory.add_item(item_obj)
-
-            # Restore Equipment
-            if hasattr(player, "equipment") and player.equipment and target_snapshot.equipment_data:
-                if hasattr(player.equipment, "from_dict"):
-                    player.equipment.from_dict(target_snapshot.equipment_data)
-
-        # Restore Quests
-        if hasattr(game, "quest_manager") and game.quest_manager and target_snapshot.quest_states:
-            if hasattr(game.quest_manager, "from_dict"):
-                game.quest_manager.from_dict(target_snapshot.quest_states)
-
-        if hasattr(game, "defeated_bosses"):
-            game.defeated_bosses = list(target_snapshot.defeated_bosses)
-
-        if hasattr(game, "world_flags"):
-            game.world_flags = dict(target_snapshot.world_flags)
-
-        # Update Chrono Metrics
-        self.total_rewinds_performed += 1
-        self.total_days_rewound += actual_days_rewound
+        # Restore Chrono bookkeeping and register the paradox artifacts
+        self.history = [s for s in preserved_history if s.day <= target_snapshot.day]
+        self.total_rewinds_performed = preserved_rewinds + 1
+        self.total_days_rewound = preserved_days + actual_days_rewound
         self.last_rewind_day = target_snapshot.day
-
-        # Trim snapshots that are chronologically ahead of target day
-        self.history = [s for s in self.history if s.day <= target_snapshot.day]
+        self.is_sentinel_defeated = preserved_sentinel
+        self.prestige_title = preserved_prestige
+        self.active_fractures.append(fracture)
+        self.active_doppelganger = dop_profile
 
         if self.event_bus:
             self.event_bus.emit(

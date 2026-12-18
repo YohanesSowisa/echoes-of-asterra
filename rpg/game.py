@@ -140,6 +140,7 @@ class Game:
         self.dungeon_architect = DungeonArchitectManager(self.event_bus)
         from rpg.chrono import ChronoManager
         self.chrono_manager = ChronoManager(self.event_bus)
+        self.chrono_manager.game_reference = self
         from rpg.discovery import DiscoveryManager
         self.discovery_manager = DiscoveryManager(self.event_bus, game_reference=self)
         self.outpost_sprites = pygame.sprite.Group()
