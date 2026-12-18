@@ -259,7 +259,7 @@ Pola akar masalah: **test mem-mock antarmuka**, sehingga ketidakcocokan antara m
 
 ### 5.1 Struktur & maintainability
 
-- [ ] **P3-1** File raksasa: `rpg/ui.py` 4085 baris, `rpg/enemy.py` 1555, `rpg/world.py` 1414, `rpg/game.py` 1367. Pecah per tanggung jawab. **Keputusan Q13 = A:** dikerjakan setelah P0–P2 selesai, satu modul per batch.
+- [ ] **P3-1** File raksasa: `rpg/ui.py` 4085 baris, `rpg/enemy.py` 1555, `rpg/world.py` 1414, `rpg/game.py` 1367. Pecah per tanggung jawab. **Keputusan Q13 = A:** dikerjakan setelah P0–P2 selesai, satu modul per batch. **Status v2.2.14:** `ui.py` sudah dipecah menjadi `rpg/ui/`; `world.py`, `enemy.py`, `game.py` menyusul.
 - [ ] **P3-2** 159 temuan pyflakes (mayoritas unused import). Contoh produksi: `rpg/save.py:14`, `rpg/companion.py:13`, `rpg/festival.py:15`, `rpg/epochs.py:15`. **Status v2.2.10:** `rpg/` + `main.py` bersih (0 temuan); 94 temuan tersisa di `tests/` didefer ke Modul 5.4.
 - [x] **P3-3** Key duplikat di `ITEM_DATABASE`: `"Luminescent Spore"`/`"luminescent_spore"` didefinisikan dua kali dengan rarity/stats berbeda; definisi kedua menimpa yang pertama (`rpg/items.py`).
 - [x] **P3-4** Dua implementasi sorting inventory: `auto_sort` (`rpg/inventory.py:89`) dan `sort_inventory` (`:168`) dengan urutan berbeda.
@@ -453,7 +453,7 @@ Batch 5 dikerjakan satu modul per commit, berurutan dari risiko terendah. Setiap
 | **5.2 Error Handling & EventBus** | P3-5 audit 59 `except Exception` (log, bukan `pass`), P3-6 EventBus logging + strict mode untuk test, P3-7 `Inventory.add_item` atomik, P3-8 atribut `getattr` yang tidak pernah di-set | Sedang | [x] v2.2.11 |
 | **5.3 Performance: Render & Particles** | P3-11 cache surface partikel cuaca, P3-12 cache surface sprite world, P3-13 cache fade `DamageNumber`, P3-14 cache font indicator, P3-15 yield saat generation `init_assets`, P3-16 `end_sample` profiling; benchmark sebelum/sesudah | Sedang | [x] v2.2.12 |
 | **5.4 Test Infrastructure & Tooling** | P3-10 konfigurasi lint/format/coverage, P3-19 isolasi test per modul, P3-20 kurangi mock divergence, P3-22 ukur coverage | Sedang | [x] v2.2.13 |
-| **5.5 Pecah `ui.py`** | P3-1 untuk `ui.py` (4153 baris) | Tinggi | [ ] |
+| **5.5 Pecah `ui.py`** | P3-1 untuk `ui.py` (4153 baris) | Tinggi | [x] v2.2.14 |
 | **5.6 Pecah `world.py`** | P3-1 untuk `world.py` (1487 baris) | Tinggi | [ ] |
 | **5.7 Pecah `enemy.py`** | P3-1 untuk `enemy.py` (1598 baris) | Tinggi | [ ] |
 | **5.8 Pecah `game.py`** | P3-1 untuk `game.py` (1414 baris) | Tinggi | [ ] |
