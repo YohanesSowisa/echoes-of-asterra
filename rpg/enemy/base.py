@@ -1,0 +1,686 @@
+"""
+Echoes of Asterra - Enemy Base
+Base enemy class, shared UI fonts and combat lifecycle.
+"""
+"""
+Echoes of Asterra - Enemy Classes
+Defines the base enemy class, specific enemy archetypes, and dropped loot items.
+"""
+import random
+import pygame
+from typing import Tuple, List, Dict, Any
+from rpg.sprite import BaseSprite
+from rpg.constants import DIR_DOWN, DIR_UP, DIR_LEFT, DIR_RIGHT
+from rpg.settings import TILE_SIZE
+from rpg.ai import EnemyAI
+from rpg.items import create_item
+from rpg.combat import CombatSystem, DamageNumber
+
+
+from rpg.enemy.loot import DroppedItem
+_ENEMY_UI_FONT_SMALL = None
+
+_ENEMY_UI_FONT_TINY = None
+
+def get_enemy_ui_fonts() -> Tuple[pygame.font.Font, pygame.font.Font]:
+    global _ENEMY_UI_FONT_SMALL, _ENEMY_UI_FONT_TINY
+    if _ENEMY_UI_FONT_SMALL is None:
+        try:
+            _ENEMY_UI_FONT_SMALL = pygame.font.Font("assets/fonts/game_font.ttf", 11)
+            _ENEMY_UI_FONT_TINY = pygame.font.Font("assets/fonts/game_font.ttf", 9)
+        except Exception as e:
+            print(f"Warning: Failed loading font for Enemy UI: {e}")
+            _ENEMY_UI_FONT_SMALL = pygame.font.SysFont("Arial", 11, bold=True)
+            _ENEMY_UI_FONT_TINY = pygame.font.SysFont("Arial", 9, bold=True)
+
+    return _ENEMY_UI_FONT_SMALL, _ENEMY_UI_FONT_TINY
+
+class Enemy(BaseSprite):
+
+    """
+    Base enemy class containing core stats, combat loops, FSM tickers,
+    and loot dropping methods.
+    """
+    def __init__(self, pos: Tuple[float, float], groups: List[pygame.sprite.Group], name: str, asset_key: str) -> None:
+        super().__init__(pos, groups, layer=1)
+        self.name = name
+        self.asset_key = asset_key
+        self.game = None  # bound during map spawn
+
+        # --- BASE STATS (subclasses override these) ---
+        self.hp = 20
+        self.max_hp = 20
+        self.atk = 5
+        self.defense = 1
+        self.magic = 0
+        self.speed = 2.0
+        self.xp_reward = 15
+        self.gold_reward = 10
+        self.loot_table: Dict[str, float] = {}  # item_name -> drop_chance (0.0 to 1.0)
+
+        # --- PHYSICALS & MOVEMENT ---
+        self.velocity = pygame.math.Vector2(0, 0)
+        self.hitbox = pygame.Rect(0, 0, 24, 20)
+        self.hitbox.center = self.rect.center
+        self.direction = DIR_DOWN
+        self.state = "idle"
+        self.is_running = False
+
+        self.knockback_vector = pygame.math.Vector2(0, 0)
+        self.knockback_duration = 0.0
+
+        # --- COMBAT COOLDOWNS & TELEGRAPHING ---
+        self.attack_timer = 0.0
+        self.attack_cooldown = 1.5  # seconds
+        self.telegraph_duration = 0.50  # 500ms total windup
+        self.telegraph_timer = 0.0
+        self.is_telegraphing = False
+        self.i_frames_timer = 0.0
+        self.is_invincible = False
+
+        # --- POISE & STAGGER SYSTEM ---
+        self.max_poise: float = 50.0
+        self.poise: float = 50.0
+        self.poise_regen_rate: float = 5.0
+        self.stagger_timer: float = 0.0
+        self.stagger_duration: float = 1.5  # default for normal enemies
+        self.is_staggered: bool = False
+
+        # Slow debuff tracker
+        self.slow_timer = 0.0
+        self.slow_multiplier = 0.5
+        self.hit_flash_timer = 0.0
+        self.elemental_statuses: Dict[str, float] = {}  # element_name -> remaining_duration
+
+        # --- AI CONTROLLER & UNLOCKED ABILITIES ---
+        self.ai = EnemyAI(self.pos)
+        self.level = 1
+        self.enemy_key = "slime"
+        self.unlocked_abilities: List[str] = []
+        self.behaviors: List[Any] = []  # BehaviorTag enums from balance system
+
+        # --- BEHAVIOR STATE FLAGS ---
+        self.berserk_active: bool = False
+        self.guard_state: bool = False
+        self.guard_cooldown: float = 0.0
+
+        # --- ANIMATIONS & INJURY TRACKING ---
+        self.frame_index = 0.0
+        self.prev_state = "idle"
+        self.prev_direction = DIR_DOWN
+        self.has_been_hit = False
+        self.hp_bar_timer = 0.0
+
+
+    def setup_balance(self, enemy_key: str, map_name: str = "village", player_level: int = 1, floor_depth: int = 1) -> None:
+        """Applies data-driven balance curves, level scaling, and archetype AI unlocks."""
+        from rpg.balance import compute_enemy_level, ENEMY_BALANCES, GrowthCurve, compute_reward_multiplier
+
+        self.enemy_key = enemy_key
+        self.level = compute_enemy_level(enemy_key, map_name, player_level, floor_depth)
+
+        bal = ENEMY_BALANCES.get(enemy_key, ENEMY_BALANCES.get("slime"))
+        if bal:
+            self.max_hp = GrowthCurve.calculate_hp(bal.hp_base, self.level)
+            self.hp = self.max_hp
+            self.atk = GrowthCurve.calculate_atk(bal.atk_base, self.level)
+            self.defense = bal.def_base
+
+            # Level delta reward scaling
+            reward_mult = compute_reward_multiplier(self.level, player_level)
+            base_xp = GrowthCurve.calculate_xp(bal.xp_base, self.level)
+            base_gold = GrowthCurve.calculate_gold(bal.gold_base, self.level)
+            self.xp_reward = max(1, int(base_xp * reward_mult))
+            self.gold_reward = max(1, int(base_gold * reward_mult))
+
+            # Archetype AI Abilities unlock
+            self.unlocked_abilities = [ability for lvl, ability in bal.abilities_by_level.items() if self.level >= lvl]
+
+            # Store behavior tags for AI system
+            self.behaviors = list(bal.behaviors)
+
+        # Tiered stagger durations based on enemy archetype
+        if enemy_key in ["boss", "demon_lord", "dragon"]:
+            self.stagger_duration = 3.0
+            self.max_poise = 120.0
+        elif enemy_key in ["skeleton_mage", "dark_knight", "knight"]:
+            self.stagger_duration = 2.0
+            self.max_poise = 80.0
+        else:
+            self.stagger_duration = 1.5
+            self.max_poise = 50.0
+        self.poise = self.max_poise
+
+    def trigger_invincibility(self, duration_ms: float) -> None:
+        """Triggers temporary invincibility on getting hit."""
+        self.i_frames_timer = duration_ms / 1000.0
+        self.is_invincible = True
+
+    def apply_slow_effect(self, duration: float) -> None:
+        """Applies speed slow debuff (e.g. from Ice Spikes)."""
+        self.slow_timer = duration
+
+    def apply_elemental_status(self, element: str, duration: float, attacker: Any = None) -> None:
+        """Applies elemental status effect and resolves compound elemental status reactions."""
+        from rpg.constants import ELEMENT_FIRE, ELEMENT_LIGHTNING, ELEMENT_WIND, ELEMENT_POISON
+
+        # Check compound reactions with existing active statuses
+        if element == ELEMENT_FIRE and ELEMENT_LIGHTNING in self.elemental_statuses:
+            self.elemental_statuses.pop(ELEMENT_LIGHTNING, None)
+            DamageNumber(self.rect.center, "THERMAL BLAST!", (255, 140, 20), [self.game.ui_sprites], size=22)
+            self.take_damage(30)
+            self.take_poise_damage(35.0)
+            if hasattr(self.game, "camera"):
+                self.game.camera.trigger_shake(6.0, 150)
+            if hasattr(self.game, "particles"):
+                self.game.particles.create_kill_splash(self.rect.center)
+            return
+
+        if element == ELEMENT_LIGHTNING and ELEMENT_FIRE in self.elemental_statuses:
+            self.elemental_statuses.pop(ELEMENT_FIRE, None)
+            DamageNumber(self.rect.center, "THERMAL BLAST!", (255, 140, 20), [self.game.ui_sprites], size=22)
+            self.take_damage(30)
+            self.take_poise_damage(35.0)
+            if hasattr(self.game, "camera"):
+                self.game.camera.trigger_shake(6.0, 150)
+            if hasattr(self.game, "particles"):
+                self.game.particles.create_kill_splash(self.rect.center)
+            return
+
+        if element in [ELEMENT_WIND, ELEMENT_FIRE] and ELEMENT_POISON in self.elemental_statuses:
+            self.elemental_statuses.pop(ELEMENT_POISON, None)
+            self.defense = max(0, int(self.defense * 0.70))  # Melt 30% defense permanently
+            DamageNumber(self.rect.center, "CORROSIVE BLAST!", (100, 240, 80), [self.game.ui_sprites], size=22)
+            self.take_damage(20)
+            return
+
+        self.elemental_statuses[element] = duration
+
+    def take_poise_damage(self, amount: float) -> None:
+        """Deducts poise; triggers stagger state when poise breaks."""
+        if self.is_staggered:
+            return
+        self.poise = max(0.0, self.poise - amount)
+        if self.poise <= 0.0:
+            self.is_staggered = True
+            self.stagger_timer = self.stagger_duration
+            self.is_telegraphing = False
+            self.velocity = pygame.math.Vector2(0, 0)
+            DamageNumber(self.rect.center, "STAGGERED!", (255, 220, 40), [self.game.ui_sprites], size=18)
+            self.sound_manager.play_sound("click")
+
+    def take_damage(self, amount: int) -> None:
+        """Deducts health, activates conditional floating HP bar, and checks for death."""
+        self.hp = max(0, self.hp - amount)
+        self.hit_flash_timer = 0.15
+        self.has_been_hit = True
+        self.hp_bar_timer = 5.0
+        if self.hp <= 0:
+            self.state = "dead"
+            self.action_timer = 0.8  # Wait for death animation
+            self.sound_manager.play_sound("hit")
+
+
+    def perform_attack(self) -> None:
+        """Initiates a telegraphed attack sequence giving the player time to dodge or parry."""
+        if self.is_telegraphing:
+            return
+        self.state = "attack"
+        self.frame_index = 0.0
+        self.attack_timer = self.attack_cooldown
+        self.is_telegraphing = True
+        self.telegraph_duration = 0.50  # 500ms total windup
+        self.telegraph_timer = self.telegraph_duration
+
+    def execute_attack_hit(self) -> None:
+        """Executes the actual attack hit after telegraph windup ends."""
+        self.is_telegraphing = False
+        player = self.game.player
+        if player and hasattr(player, "pos"):
+            attack_box = self.hitbox.inflate(36, 36)
+            if player.hp > 0 and attack_box.colliderect(player.hitbox):
+                # Perfect Dodge / Witch-Time check
+                if getattr(player, "perfect_dodge_window", 0.0) > 0 and player.state == "roll":
+                    player.stamina = min(player.max_stamina, player.stamina + 20)
+                    self.apply_slow_effect(1.5)
+                    DamageNumber(player.rect.center, "PERFECT DODGE!", (60, 240, 240), [self.game.ui_sprites], size=20)
+                    player.sound_manager.play_sound("sword")
+                    if hasattr(self.game, "camera"):
+                        self.game.camera.trigger_shake(4.0, 100)
+                    return
+
+                if getattr(player, "greed_curse_active", False):
+                    self.atk = int(self.atk * 1.5)
+                CombatSystem.execute_hit(self, player, [self.game.ui_sprites])
+
+
+    def die(self) -> None:
+        """Gives rewards, registers quest kills, and spawns loot items."""
+        player = self.game.player
+
+        # Check Greed Curse & Faction Drop Multipliers
+        greed_mult = 2.0 if getattr(player, "greed_curse_active", False) else 1.0
+
+        # Faction Hunters vs Knights Loot Multiplier
+        hunter_mult = 1.0
+        if hasattr(self.game, "factions"):
+            h_rep = self.game.factions.get_reputation("hunters")
+            if h_rep > 10 and self.asset_key in ["wolf", "slime", "slime_blue", "slime_red"]:
+                hunter_mult = 2.0
+            elif h_rep < 0 and self.asset_key in ["wolf", "slime", "slime_blue", "slime_red"]:
+                hunter_mult = 0.5
+
+        player.gain_xp(int(self.xp_reward * greed_mult))
+        player.gold += int(self.gold_reward * greed_mult)
+        player.kill_count = getattr(player, "kill_count", 0) + 1
+
+        # Trigger quest kill progression
+        kill_type = getattr(self, "kill_type", self.asset_key)
+        if getattr(self.game, "quest_manager", None) and hasattr(self.game.quest_manager, "handle_kill"):
+            self.game.quest_manager.handle_kill(kill_type)
+
+        # Trigger bounty kill progression
+        bounty_mgr = getattr(self.game, "bounty_manager", None)
+        if bounty_mgr:
+            completed = bounty_mgr.on_enemy_killed(kill_type)
+            if completed:
+                DamageNumber(player.rect.center, f"Bounty Done: {completed.title}!", (255, 215, 0),
+                             [self.game.ui_sprites], size=18)
+
+        # Emit event bus notification (scalar fields + object references, Q7=A)
+        if hasattr(self.game, "event_bus"):
+            wm = getattr(self.game, "world_manager", None)
+            self.game.event_bus.emit(
+                "enemy_killed",
+                enemy_type=kill_type,
+                enemy_name=self.name,
+                pos=self.rect.center,
+                map_name=getattr(wm, "current_map_name", "") if wm else "",
+                is_elite=getattr(self, "is_elite", False),
+                xp_yield=self.xp_reward,
+                is_boss=bool(getattr(self, "is_boss", False)) or "boss" in type(self).__name__.lower(),
+                enemy=self,
+                player=player,
+                game=self.game,
+            )
+
+        # Evaluate Style Score for loot quality modifier
+        style_mult = 1.0
+        style_grade = "B"
+        if hasattr(self.game, "style_scoring"):
+            self.game.style_scoring.on_kill()
+            style_grade = self.game.style_scoring.evaluate()
+            style_mult = self.game.style_scoring.get_loot_modifier()
+            grade_color = self.game.style_scoring.get_grade_color()
+            # Display style grade banner on kill
+            DamageNumber(
+                (self.rect.centerx, self.rect.top - 20),
+                f"RANK {style_grade}", grade_color, [self.game.ui_sprites], size=18
+            )
+
+        # Process drops with style scoring modifier
+        for item_name, base_chance in self.loot_table.items():
+            final_chance = min(1.0, base_chance * hunter_mult * greed_mult * style_mult)
+            if random.random() <= final_chance:
+                loot = create_item(item_name)
+                if loot:
+                    dropped = DroppedItem(self.rect.center, loot, [self.game.visible_sprites, self.game.dropped_items])
+                    dropped.game = self.game
+                    dropped.pos.x += random.uniform(-15, 15)
+                    dropped.pos.y += random.uniform(-15, 15)
+
+        # Visual particles splash
+        if getattr(self.game, "particles", None):
+            self.game.particles.create_kill_splash(self.rect.center)
+
+        # Remove from the active enemy registry so corpses do not linger forever
+        enemies = getattr(self.game, "enemies", None)
+        if enemies is not None and self in enemies:
+            enemies.remove(self)
+
+        self.kill()
+
+    def update(self, dt: float) -> None:
+        """Ticks cooldowns, updates FSM AI direction, and handles collisions."""
+        # 1. Update timers
+        if self.attack_timer > 0:
+            self.attack_timer -= dt
+
+        if self.is_telegraphing:
+            self.telegraph_timer -= dt
+            if self.telegraph_timer <= 0:
+                self.execute_attack_hit()
+
+        # Poise stagger ticking
+        if self.is_staggered:
+            self.stagger_timer -= dt
+            self.velocity = pygame.math.Vector2(0, 0)
+            if self.stagger_timer <= 0:
+                self.is_staggered = False
+                self.poise = self.max_poise
+        elif self.poise < self.max_poise:
+            self.poise = min(self.max_poise, self.poise + self.poise_regen_rate * dt)
+
+        if self.i_frames_timer > 0:
+            self.i_frames_timer -= dt
+            if self.i_frames_timer <= 0:
+                self.is_invincible = False
+                if self.state == "hurt":
+                    self.state = "idle"
+
+        if self.slow_timer > 0:
+            self.slow_timer -= dt
+
+        if self.hit_flash_timer > 0:
+            self.hit_flash_timer -= dt
+
+        # Tick down elemental status durations (BUG FIX: previously never decremented)
+        expired_elements = []
+        for elem, remaining in self.elemental_statuses.items():
+            self.elemental_statuses[elem] = remaining - dt
+            if self.elemental_statuses[elem] <= 0:
+                expired_elements.append(elem)
+        for elem in expired_elements:
+            del self.elemental_statuses[elem]
+
+        # Berserk activation (from BehaviorTag system)
+        from rpg.balance import BehaviorTag
+        if not self.berserk_active and BehaviorTag.BERSERK in self.behaviors:
+            if self.hp > 0 and self.hp / max(1, self.max_hp) < 0.30:
+                self.berserk_active = True
+                self.atk = int(self.atk * 1.40)
+                self.speed *= 1.25
+                self.attack_cooldown = max(0.3, self.attack_cooldown * 0.60)
+                DamageNumber(self.rect.center, "BERSERK!", (255, 60, 30), [self.game.ui_sprites], size=20)
+                self.game.camera.trigger_shake(5.0, 120)
+
+        # Guard cooldown tick
+        if self.guard_cooldown > 0:
+            self.guard_cooldown -= dt
+
+        # 2. Check Death
+        if self.hp <= 0:
+            self.velocity = pygame.math.Vector2(0, 0)
+            if self.knockback_duration > 0:
+                self.knockback_duration -= dt
+                self.pos += self.knockback_vector * dt
+                self.hitbox.center = (int(self.pos.x), int(self.pos.y))
+                self.rect.center = self.hitbox.center
+
+            self.frame_index += 4 * dt
+            # If death anim finishes, trigger cleanup
+            from rpg.animation import entity_assets
+            frames = entity_assets[self.asset_key]["dead"][self.direction]
+            if int(self.frame_index) >= len(frames):
+                self.die()
+            else:
+                self.image = frames[int(self.frame_index)]
+            return
+
+        # 3. Process AI Brain
+        self.ai.update(self, self.game.player, dt)
+
+        # 4. Resolve Movement
+        if self.knockback_duration > 0:
+            self.knockback_duration -= dt
+            self.velocity = self.knockback_vector
+            if self.knockback_duration <= 0:
+                self.knockback_vector = pygame.math.Vector2(0, 0)
+        else:
+            # Set speed (applying slows)
+            curr_speed = self.speed
+            if self.slow_timer > 0:
+                curr_speed *= self.slow_multiplier
+            if getattr(self, "game", None) and hasattr(self.game, "weather"):
+                curr_speed *= self.game.weather.get_combat_modifiers().get("speed_mult", 1.0)
+
+            self.velocity = self.move_dir * curr_speed
+
+        if self.velocity.length_squared() > 0 or self.knockback_duration > 0:
+            # Align facing direction based on movement
+            if self.knockback_duration <= 0:
+                self.state = "walk"
+                if abs(self.velocity.x) > abs(self.velocity.y):
+                    self.direction = DIR_RIGHT if self.velocity.x > 0 else DIR_LEFT
+                else:
+                    self.direction = DIR_DOWN if self.velocity.y > 0 else DIR_UP
+            else:
+                self.state = "hurt"
+
+            from rpg.collision import CollisionSystem
+            solid_rects = CollisionSystem.get_nearby_solids(self.hitbox, self.game.world_manager.current_map_grid, TILE_SIZE)
+
+            # Resolve X
+            self.pos.x += self.velocity.x * 60.0 * dt
+            self.hitbox.centerx = int(self.pos.x)
+            CollisionSystem.resolve_movement(self, solid_rects, 'x')
+
+            # Resolve Y
+            self.pos.y += self.velocity.y * 60.0 * dt
+            self.hitbox.centery = int(self.pos.y)
+            CollisionSystem.resolve_movement(self, solid_rects, 'y')
+
+            self.rect.center = self.hitbox.center
+        else:
+            if self.state not in ["attack", "hurt"]:
+                self.state = "idle"
+
+        # 5. Handle Sprite animations
+        self.animate(dt)
+
+    def animate(self, dt: float) -> None:
+        """Ticks animation frames and updates Surface."""
+        current_key = self.state
+        if self.prev_state != current_key or self.prev_direction != self.direction:
+            self.frame_index = 0.0
+            self.prev_state = current_key
+            self.prev_direction = self.direction
+
+        from rpg.animation import entity_assets
+        frames = entity_assets[self.asset_key][current_key][self.direction]
+
+        anim_speed = 6.0
+        if self.state == "walk":
+            anim_speed = 10.0 if self.is_running else 6.0
+        elif self.state == "attack":
+            anim_speed = 12.0
+
+        self.frame_index += anim_speed * dt
+        self.image = frames[int(self.frame_index) % len(frames)]
+
+        # Apply visceral procedural injury / mutilation surface variant
+        from rpg.sprite import get_injured_surface
+        ratio = max(0.0, self.hp / max(1, self.max_hp))
+        is_boss = self.asset_key in ["boss", "demon_lord", "dragon"] or "boss" in self.name.lower()
+        self.image = get_injured_surface(self.image, ratio, is_boss=is_boss)
+
+        # Red flashing if hurt and invincible
+        if self.is_invincible:
+            if int(pygame.time.get_ticks() / 50) % 2 == 0:
+                temp = self.image.copy()
+                temp.fill((255, 100, 100, 130), special_flags=pygame.BLEND_RGBA_MULT)
+                self.image = temp
+
+        # Solid white hit flash
+        if self.hit_flash_timer > 0:
+            mask = pygame.mask.from_surface(self.image)
+            self.image = mask.to_surface(setcolor=(255, 255, 255, 255), unsetcolor=(0, 0, 0, 0))
+
+    def draw_hp_bar(self, surface: pygame.Surface, camera_offset: pygame.math.Vector2) -> None:
+        """
+        Renders floating mini HP bar, Level badge, Name, and telegraphed danger ring.
+        """
+        offset_pos = self.rect.topleft - camera_offset
+        center_x = int(offset_pos.x + self.rect.width / 2)
+        center_y = int(offset_pos.y + self.rect.height / 2)
+
+        # Draw Contracting Color-Changing Telegraph Ring (Red -> Yellow -> Green)
+        if self.is_telegraphing and self.hp > 0:
+            total_dur = getattr(self, "telegraph_duration", 0.50)
+            rem_time = max(0.0, self.telegraph_timer)
+            progress = max(0.0, min(1.0, 1.0 - (rem_time / max(0.01, total_dur))))
+
+            # Contracting ring radii
+            max_r = 44.0
+            min_r = 16.0
+            curr_r = int(max_r - (max_r - min_r) * progress)
+
+            # Color logic based on remaining time to hit:
+            # - Green (Safe Parry Window): remaining_time <= 0.20s (last 200ms)
+            # - Yellow (Warning): 0.20s < remaining_time <= 0.35s
+            # - Red (Windup Start): remaining_time > 0.35s
+            if rem_time <= 0.20:
+                # SAFE PARRY WINDOW! (Bright Emerald / Cyan Green)
+                ring_color = (60, 255, 100)
+                is_parry_window = True
+            elif rem_time <= 0.35:
+                # WARNING ZONE (Bright Gold / Yellow)
+                ring_color = (255, 220, 30)
+                is_parry_window = False
+            else:
+                # WINDUP START (Danger Red)
+                ring_color = (255, 50, 50)
+                is_parry_window = False
+
+            # Outer Surface for crisp drawing
+            surf_size = 110
+            half = surf_size // 2
+            ring_surf = pygame.Surface((surf_size, surf_size), pygame.SRCALPHA)
+
+            # 1. Fixed Inner Target Zone Ring (Green when in parry window, else dim green)
+            target_col = (60, 255, 100, 220) if is_parry_window else (40, 160, 80, 120)
+            pygame.draw.circle(ring_surf, target_col, (half, half), int(min_r), 2)
+
+            # 2. Contracting Outer Ring (Red -> Yellow -> Green)
+            glow_alpha = 240 if is_parry_window else 190
+            draw_col = (*ring_color, glow_alpha)
+            pygame.draw.circle(ring_surf, draw_col, (half, half), max(4, curr_r), 3)
+
+            # 3. Visual "PARRY NOW!" indicator pulse when inside Green window
+            if is_parry_window:
+                pulse_r = int(min_r + (pygame.time.get_ticks() % 200) * 0.08)
+                pygame.draw.circle(ring_surf, (140, 255, 200, 160), (half, half), pulse_r, 1)
+
+            surface.blit(ring_surf, (center_x - half, center_y - half))
+
+        if not self.has_been_hit or self.hp <= 0:
+            return
+
+        font_small, font_tiny = get_enemy_ui_fonts()
+        bar_w, bar_h = 44, 5
+        bar_y = int(offset_pos.y - 10)
+
+        # 1. Level & Name Header (e.g. "Lv.3 Goblin")
+        player_level = self.game.player.level if self.game and hasattr(self.game, "player") else 1
+        level_color = (240, 240, 240)
+        if self.level > player_level + 2:
+            level_color = (255, 80, 80)  # Red warning for high level
+        elif "boss" in self.name.lower() or self.asset_key == "boss":
+            level_color = (255, 215, 0)  # Gold for Bosses
+
+        name_text = f"Lv.{self.level} {self.name}"
+        name_surf = font_small.render(name_text, True, level_color)
+        name_rect = name_surf.get_rect(center=(center_x, bar_y - 8))
+
+        # Text dark drop shadow for high contrast readability
+        shadow_surf = font_small.render(name_text, True, (10, 10, 10))
+        surface.blit(shadow_surf, (name_rect.x + 1, name_rect.y + 1))
+        surface.blit(name_surf, name_rect)
+
+        # 2. HP Bar Container & Fill
+        bar_x = int(center_x - bar_w / 2)
+        bg_rect = pygame.Rect(bar_x, bar_y, bar_w, bar_h)
+        pygame.draw.rect(surface, (20, 20, 20), bg_rect)
+        pygame.draw.rect(surface, (0, 0, 0), bg_rect, 1)
+
+        ratio = max(0.0, min(1.0, self.hp / max(1, self.max_hp)))
+        fill_w = int(bar_w * ratio)
+        if fill_w > 0:
+            if ratio > 0.66:
+                col = (60, 220, 80)
+            elif ratio > 0.33:
+                col = (230, 200, 40)
+            else:
+                col = (230, 40, 40)
+            fill_rect = pygame.Rect(bar_x, bar_y, fill_w, bar_h)
+            pygame.draw.rect(surface, col, fill_rect)
+
+        # 2b. Poise Bar (yellow, renders below HP bar when poise is not full)
+        if self.poise < self.max_poise:
+            poise_bar_y = bar_y + bar_h + 2
+            poise_h = 3
+            poise_bg = pygame.Rect(bar_x, poise_bar_y, bar_w, poise_h)
+            pygame.draw.rect(surface, (20, 20, 20), poise_bg)
+            pygame.draw.rect(surface, (0, 0, 0), poise_bg, 1)
+            poise_ratio = max(0.0, min(1.0, self.poise / max(1.0, self.max_poise)))
+            poise_fill_w = int(bar_w * poise_ratio)
+            if poise_fill_w > 0:
+                poise_col = (255, 220, 40) if not self.is_staggered else (255, 80, 80)
+                poise_fill = pygame.Rect(bar_x, poise_bar_y, poise_fill_w, poise_h)
+                pygame.draw.rect(surface, poise_col, poise_fill)
+
+        # 3. XP Reward Footer Badge (e.g. "+25 XP")
+        xp_text = f"+{self.xp_reward} XP"
+        xp_surf = font_tiny.render(xp_text, True, (120, 220, 255))
+        xp_offset_y = bar_y + bar_h + (8 if self.poise < self.max_poise else 0) + 7
+        xp_rect = xp_surf.get_rect(center=(center_x, xp_offset_y))
+
+        xp_shadow = font_tiny.render(xp_text, True, (10, 10, 10))
+        surface.blit(xp_shadow, (xp_rect.x + 1, xp_rect.y + 1))
+        surface.blit(xp_surf, xp_rect)
+
+        # 4. Draw Elemental Status Effect Icons with countdown arcs
+        self._draw_status_icons(surface, center_x, xp_offset_y + 10)
+
+    def _draw_status_icons(self, surface: pygame.Surface, center_x: int, base_y: int) -> None:
+        """Renders small elemental status icons with circular countdown arcs beneath enemy UI."""
+        if not self.elemental_statuses:
+            return
+
+        from rpg.constants import ELEMENT_FIRE, ELEMENT_ICE, ELEMENT_LIGHTNING, ELEMENT_WIND, ELEMENT_POISON
+        import math
+
+        icon_colors = {
+            ELEMENT_FIRE: (255, 100, 30),
+            ELEMENT_ICE: (60, 200, 255),
+            ELEMENT_LIGHTNING: (255, 255, 60),
+            ELEMENT_WIND: (120, 255, 180),
+            ELEMENT_POISON: (140, 255, 60),
+        }
+        icon_symbols = {
+            ELEMENT_FIRE: "F",
+            ELEMENT_ICE: "I",
+            ELEMENT_LIGHTNING: "L",
+            ELEMENT_WIND: "W",
+            ELEMENT_POISON: "P",
+        }
+
+        icon_size = 12
+        spacing = 14
+        total_w = len(self.elemental_statuses) * spacing
+        start_x = center_x - total_w // 2
+
+        _, font_tiny = get_enemy_ui_fonts()
+
+        for i, (element, remaining) in enumerate(self.elemental_statuses.items()):
+            ix = start_x + i * spacing
+            iy = base_y
+            color = icon_colors.get(element, (200, 200, 200))
+
+            # Background circle
+            pygame.draw.circle(surface, (20, 20, 25), (ix, iy), icon_size // 2 + 1)
+
+            # Timer arc (sweeps from full to empty as duration decreases)
+            max_duration = 5.0  # Normalize arc to 5s max
+            arc_ratio = min(1.0, remaining / max_duration)
+            if arc_ratio > 0:
+                arc_rect = pygame.Rect(ix - icon_size // 2, iy - icon_size // 2, icon_size, icon_size)
+                start_angle = math.pi / 2
+                end_angle = start_angle + (2 * math.pi * arc_ratio)
+                pygame.draw.arc(surface, color, arc_rect, start_angle, end_angle, 2)
+
+            # Element letter symbol
+            sym = icon_symbols.get(element, "?")
+            sym_surf = font_tiny.render(sym, True, color)
+            sym_rect = sym_surf.get_rect(center=(ix, iy))
+            surface.blit(sym_surf, sym_rect)
