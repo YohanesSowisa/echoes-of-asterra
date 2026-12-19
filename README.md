@@ -1,7 +1,7 @@
-# Echoes of Asterra — Living World Action RPG (`v2.2.22`)
+# Echoes of Asterra — Living World Action RPG (`v2.2.23`)
 
-> 🏷️ **Version**: `v2.2.22` (Review #3 Cleanup: Build Deps, Docs & Test Hermeticity)
-> 🧪 **Automated Tests**: **468 / 468 Tests Passing (100% Green)** (437 Unit/Soak/Integration Tests + 17 Dynamic Lead Tests + 14 Cross-Module Audit Tests)
+> 🏷️ **Version**: `v2.2.23` (Final Review Fixes: Envoy Quest, Victory, Elite Flags & Sprite Safety)
+> 🧪 **Automated Tests**: **472 / 472 Tests Passing (100% Green)** (441 Unit/Soak/Integration Tests + 17 Dynamic Lead Tests + 14 Cross-Module Audit Tests)
 > 📘 **Dokumen Serah Terima AI / Developer**: Lihat [handover.md](handover.md) untuk panduan arsitektur & kelanjutan proyek di sesi chat baru.
 > 📜 **Histori Log Pembaruan**: Lihat [update_logs.md](update_logs.md) untuk riwayat lengkap penambahan fitur & perbaikan bug.
 

@@ -23,6 +23,7 @@ class Boss(Enemy):
     - Phase 2 (<50% HP): Speed up, shorter attack cooldown, and radial dark bolt rings.
     - Death Cutscene: Controls lock, camera shakes, and fades into victory state.
     """
+    is_elite = True
     def __init__(self, pos: Tuple[float, float], groups: List[pygame.sprite.Group], sound_manager: Any, particles: Any) -> None:
         super().__init__(pos, groups, "Shadow Overlord", "boss")
         self.sound_manager = sound_manager

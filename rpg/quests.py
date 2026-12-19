@@ -255,7 +255,7 @@ class QuestManager:
             title="Protect the Mage Guild Envoy",
             description="The Shadow Syndicate deployed Shadow Assassins to ambush Envoy Vaelin in the Sunfire Ruins. Intercept and eliminate the assassins!",
             objectives=[
-                QuestObjective("Defeat 3 Shadow Assassins in Ruins", "kill", "Shadow Assassin", 3)
+                QuestObjective("Defeat 3 Shadow Assassins in Ruins", "kill", "shadow_assassin", 3)
             ],
             rewards={
                 "exp": 250,

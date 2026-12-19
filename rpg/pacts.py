@@ -530,7 +530,7 @@ class PactManager:
             hit_count = 0
             if enemies:
                 for e in enemies:
-                    if not getattr(e, "is_alive", True):
+                    if getattr(e, "hp", 1) <= 0:
                         continue
                     e_pos = (getattr(e, "x", 0), getattr(e, "y", 0))
                     if hasattr(e, "rect"):
@@ -564,7 +564,7 @@ class PactManager:
             hit_count = 0
             if enemies:
                 for e in enemies:
-                    if not getattr(e, "is_alive", True):
+                    if getattr(e, "hp", 1) <= 0:
                         continue
                     e_pos = (getattr(e, "x", 0), getattr(e, "y", 0))
                     if hasattr(e, "rect"):
@@ -600,7 +600,7 @@ class PactManager:
             hit_count = 0
             if enemies:
                 for e in enemies:
-                    if not getattr(e, "is_alive", True):
+                    if getattr(e, "hp", 1) <= 0:
                         continue
                     e_pos = (getattr(e, "x", 0), getattr(e, "y", 0))
                     if hasattr(e, "rect"):

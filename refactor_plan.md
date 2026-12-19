@@ -497,7 +497,7 @@ Target utama tetap desktop (`python main.py`, terverifikasi boot dan exit bersih
 
 **Audit `hasattr` terhadap API yang tidak pernah didefinisikan:** ditemukan 7 nama. Yang diperbaiki:
 - `add_exp` → `gain_xp` (`rpg/dungeon_architect.py:450`) — XP capture beast sebelumnya tidak pernah diberikan.
-- `gain_gold` → `add_gold` (`rpg/outpost.py:324, 352, 381`) — pendapatan tol outpost sebelumnya tidak pernah masuk ke player.
+- `gain_gold` → `add_gold` (`rpg/outpost.py`) — cabang event mati; gold tetap diterima lewat fallback `player.gold +=`, tetapi event `gold_gained` tidak ter-emit. **Koreksi:** klaim awal "tidak pernah masuk ke player" keliru.
 - `apply_stagger` → `take_poise_damage` (`rpg/pacts.py:577`) — stagger Earthshatter Quake tidak pernah terjadi.
 - `titles` → ditambahkan ke `Player` (`rpg/player.py`) — gelar "Crypt Sovereign" sebelumnya tidak pernah diberikan.
 - `heal` → cabang mati dihapus; fallback HP restore sudah benar (`rpg/pacts.py`).
@@ -531,3 +531,15 @@ Target utama tetap desktop (`python main.py`, terverifikasi boot dan exit bersih
 | T6 | Slot save masih menulis ke `saves/` repo saat test | [x] `get_save_file_path` dialihkan ke direktori temp |
 | T7 | Baris gelar bisa overflow di Character panel | [x] dipotong dengan ellipsis |
 | T8 | Verifikasi WASM di browser | [~] backlog manual §10 |
+
+### Review #4 (F1–F7, final whole-codebase sweep)
+
+| ID | Temuan | Status |
+|---|---|---|
+| F1 | Quest Envoy tidak bisa diselesaikan (kill target salah + tidak ada spawn di Ruins) | [x] kill_type `shadow_assassin`, target quest diselaraskan, 3 assassin spawn saat quest aktif + test |
+| F2 | `STATE_VICTORY` tidak pernah di-set | [x] penyelesaian main quest memicu Victory + test |
+| F3 | `is_elite` tidak pernah di-set | [x] class attribute pada boss/mini-boss/Nemesis + test |
+| F4 | `is_nemesis` tidak pernah di-set | [x] class attribute pada `NemesisCaptainEnemy` + test |
+| F5 | Cabang `gain_gold` mati di caravan | [x] memakai `add_gold` (fallback gold tetap ada) |
+| F6 | `is_alive` no-op di pacts | [x] memakai `hp` |
+| F7 | Asset sprite fiktif (`bandit`, `aeon_sentinel`, `chrono_doppelganger`) → `KeyError` saat enemy langka di-spawn | [x] asset valid + fallback aman + test |

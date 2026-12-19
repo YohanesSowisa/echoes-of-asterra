@@ -15,7 +15,7 @@ os.environ["SDL_AUDIODRIVER"] = "dummy"
 import pygame
 
 from rpg.constants import (
-    QUEST_ACTIVE, STATE_MENU, STATE_PLAYING, STATE_SETTINGS, STATE_PAUSED, STATE_DIALOGUE
+    QUEST_ACTIVE, STATE_MENU, STATE_PLAYING, STATE_SETTINGS, STATE_PAUSED, STATE_DIALOGUE, STATE_VICTORY
 )
 from rpg.settings import SCREEN_WIDTH, SCREEN_HEIGHT
 from rpg.game import Game
@@ -666,6 +666,67 @@ class TestInputEventPaths(unittest.TestCase):
         self._press(pygame.K_SPACE)
         self.assertIsNone(g.dialogue_manager.current_node)
         self.assertEqual(g.game_state, STATE_PLAYING)
+
+
+class TestFinalReviewFixes(unittest.TestCase):
+    """Closes the findings from the final whole-codebase review (F1-F6)."""
+
+    def setUp(self) -> None:
+        pygame.init()
+        pygame.event.clear()
+        self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+        self.game = Game(self.screen)
+        self.game.start_new_game()
+
+    def test_envoy_quest_reachable_and_progresses(self) -> None:
+        """Assassins must spawn in the Ruins and register as shadow_assassin kills."""
+        g = self.game
+        quest = g.quest_manager.quests["quest_conspiracy_envoy"]
+        quest.status = QUEST_ACTIVE
+
+        g.world_manager.load_map("ruins", g.player, portal_spawn=False)
+        assassins = [e for e in g.enemies if type(e).__name__ == "ShadowAssassin"]
+        self.assertEqual(len(assassins), 3)
+
+        assassin = assassins[0]
+        assassin.take_damage(99999)
+        for _ in range(600):
+            assassin.update(0.016)
+            if assassin not in g.enemies:
+                break
+
+        self.assertEqual(quest.objectives[0].current_count, 1)
+
+    def test_main_quest_completion_triggers_victory(self) -> None:
+        """Finishing the main quest must reach the Victory screen."""
+        g = self.game
+        quest = g.quest_manager.quests["main_quest"]
+        quest.status = QUEST_ACTIVE
+        g.player.inventory.add_item(create_item("Iron Ore", 3))
+        for obj in quest.objectives:
+            obj.set_progress(obj.required_count)
+
+        g.update()
+
+        self.assertEqual(g.game_state, STATE_VICTORY)
+
+    def test_elite_and_nemesis_flags_exist(self) -> None:
+        """Bosses and Nemesis captains must expose the flags their consumers read."""
+        from rpg.enemy import MireLeviathanBoss, NemesisCaptainEnemy
+        from rpg.boss import Boss
+        self.assertTrue(Boss.is_elite)
+        self.assertTrue(MireLeviathanBoss.is_elite)
+        self.assertTrue(NemesisCaptainEnemy.is_elite)
+        self.assertTrue(NemesisCaptainEnemy.is_nemesis)
+
+    def test_custom_enemy_sprite_assets_are_valid(self) -> None:
+        """Custom enemies must use existing sprite assets, with a safe fallback for unknown keys."""
+        from rpg.animation import entity_assets
+        from rpg.enemy import ShadowAssassin, ChronoDoppelganger, AeonSentinel, Enemy
+        for enemy in (ShadowAssassin((0, 0), []), ChronoDoppelganger((0, 0), []), AeonSentinel((0, 0), [])):
+            self.assertIn(enemy.asset_key, entity_assets, type(enemy).__name__)
+        fallback = Enemy((0, 0), [], "Probe", "missing_asset_key")
+        self.assertIn("idle", fallback.sprite_animation)
 
 
 if __name__ == "__main__":

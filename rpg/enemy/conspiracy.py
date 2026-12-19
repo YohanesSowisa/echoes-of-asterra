@@ -79,7 +79,8 @@ class ShadowAssassin(Enemy):
     Possesses high movement speed and critical strike ambush lunges.
     """
     def __init__(self, pos: Tuple[float, float], groups: List[pygame.sprite.Group], sabotage_id: str = "sabotage_ruins_plaza") -> None:
-        super().__init__(pos, groups, "Shadow Assassin", "bandit")
+        super().__init__(pos, groups, "Shadow Assassin", "hunter_forest")
+        self.kill_type = "shadow_assassin"
         self.sabotage_id = sabotage_id
         self.hp = 95
         self.max_hp = 95

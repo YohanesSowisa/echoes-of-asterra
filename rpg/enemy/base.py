@@ -41,6 +41,7 @@ class Enemy(BaseSprite):
     Base enemy class containing core stats, combat loops, FSM tickers,
     and loot dropping methods.
     """
+    is_elite = False
     def __init__(self, pos: Tuple[float, float], groups: List[pygame.sprite.Group], name: str, asset_key: str) -> None:
         super().__init__(pos, groups, layer=1)
         self.name = name
@@ -409,8 +410,7 @@ class Enemy(BaseSprite):
 
             self.frame_index += 4 * dt
             # If death anim finishes, trigger cleanup
-            from rpg.animation import entity_assets
-            frames = entity_assets[self.asset_key]["dead"][self.direction]
+            frames = self.sprite_animation["dead"][self.direction]
             if int(self.frame_index) >= len(frames):
                 self.die()
             else:
@@ -468,6 +468,12 @@ class Enemy(BaseSprite):
         # 5. Handle Sprite animations
         self.animate(dt)
 
+    @property
+    def sprite_animation(self) -> Any:
+        """Returns this enemy's animation set, falling back to a known sprite for custom types."""
+        from rpg.animation import entity_assets
+        return entity_assets.get(self.asset_key) or entity_assets.get("knight", {})
+
     def animate(self, dt: float) -> None:
         """Ticks animation frames and updates Surface."""
         current_key = self.state
@@ -476,8 +482,7 @@ class Enemy(BaseSprite):
             self.prev_state = current_key
             self.prev_direction = self.direction
 
-        from rpg.animation import entity_assets
-        frames = entity_assets[self.asset_key][current_key][self.direction]
+        frames = self.sprite_animation[current_key][self.direction]
 
         anim_speed = 6.0
         if self.state == "walk":

@@ -208,9 +208,9 @@ class TestConspiracyPhase3(unittest.TestCase):
         self.assertEqual(quest.status, QUEST_ACTIVE)
 
         # Simulate 3 kills
-        self.qm.handle_kill("Shadow Assassin")
-        self.qm.handle_kill("Shadow Assassin")
-        self.qm.handle_kill("Shadow Assassin")
+        self.qm.handle_kill("shadow_assassin")
+        self.qm.handle_kill("shadow_assassin")
+        self.qm.handle_kill("shadow_assassin")
 
         self.assertTrue(quest.objectives[0].is_complete())
 

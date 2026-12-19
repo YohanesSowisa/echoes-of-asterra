@@ -207,6 +207,7 @@ class Knight(Enemy):
 class ForestGuardian(Enemy):
     """Corrupted Forest Guardian mini-boss. Defeating it emits 'boss_forest_guardian' event
     into world_state.completed_event_ids, which is required to unlock MAP_CAVE."""
+    is_elite = True
     def __init__(self, pos: Tuple[float, float], groups: List[pygame.sprite.Group]) -> None:
         super().__init__(pos, groups, "Forest Guardian", "wolf")
         self.hp = 200
@@ -239,6 +240,7 @@ class ForestGuardian(Enemy):
 class BanditLeader(Enemy):
     """Bandit Warlord mini-boss in the Ruins. Defeating it emits 'boss_bandit_leader' event
     into world_state.completed_event_ids, which is required to unlock MAP_RUINS access paths."""
+    is_elite = True
     def __init__(self, pos: Tuple[float, float], groups: List[pygame.sprite.Group]) -> None:
         super().__init__(pos, groups, "Bandit Warlord", "knight")
         self.hp = 280

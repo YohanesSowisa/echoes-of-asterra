@@ -22,6 +22,7 @@ class MireLeviathanBoss(Enemy):
     - Phase 2 (HP <= 50%): Enrages with Tidal Miasma Surge (ATK +4, Speed +0.6), summons Bog Leech reinforcements.
     - Drops: 2x Tidal Scale, 1x Conduit Core, 1x Sunken Relic, 150 Gold.
     """
+    is_elite = True
     def __init__(self, pos: Tuple[float, float], groups: List[pygame.sprite.Group]) -> None:
         super().__init__(pos, groups, "Morvath, the Mire Leviathan", "boss")
         self.hp = 280
@@ -94,6 +95,7 @@ class GrandUsurperBoss(Enemy):
     Phase 1: Heavy Void blade strikes and Shadow Thrust.
     Phase 2 (<50% HP): Usurper's Dominion (+4 DEF, summons 2x ShadowAssassin bodyguards, Abyssal Guillotine).
     """
+    is_elite = True
     def __init__(self, pos: Tuple[float, float], groups: List[pygame.sprite.Group]) -> None:
         super().__init__(pos, groups, "Grand Inquisitor Vane", "knight")
         self.hp = 320
@@ -162,13 +164,14 @@ class AeonSentinel(Enemy):
     Primordial Climax Boss guarding the Spacetime Fabric.
     Features massive temporal health, heavy defenses, spacetime shockwaves, and guaranteed Aeon Core drop.
     """
+    is_elite = True
     def __init__(
         self,
         pos: Tuple[float, float],
         groups: List[pygame.sprite.Group],
         level: int = 10
     ) -> None:
-        super().__init__(pos, groups, "Aeon Sentinel", "aeon_sentinel")
+        super().__init__(pos, groups, "Aeon Sentinel", "knight")
         self.enemy_type = "aeon_sentinel"
         self.is_boss = True
         self.level = level

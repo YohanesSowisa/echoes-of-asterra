@@ -19,6 +19,8 @@ class NemesisCaptainEnemy(Enemy):
     Persistent Nemesis Captain enemy spawned dynamically into world maps.
     Features unique traits, victory titles, custom UI badges, and high-tier loot drops.
     """
+    is_elite = True
+    is_nemesis = True
     def __init__(self, pos: Tuple[float, float], groups: List[pygame.sprite.Group], captain_data: Any) -> None:
         super().__init__(pos, groups, captain_data.name, getattr(captain_data, "asset_key", "knight"))
         self.nemesis_data = captain_data
@@ -128,7 +130,7 @@ class ChronoDoppelganger(Enemy):
         weapon_name: str = "Spectral Chrono-Blade",
         armor_name: str = "Temporal Plate"
     ) -> None:
-        super().__init__(pos, groups, "Chrono-Doppelganger", "chrono_doppelganger")
+        super().__init__(pos, groups, "Chrono-Doppelganger", "player")
         self.enemy_type = "chrono_doppelganger"
         self.is_boss = True
         self.level = level

@@ -96,14 +96,23 @@ class TestAuditGroup2Fixes(unittest.TestCase):
     # 7d. gold_gained Event Triggers Wealthy Merchant Achievement
     # -------------------------------------------------------------------------
     def test_gold_gained_unlocks_achievement(self):
-        ach_mgr = self.game.achievement_manager
-        self.assertFalse(ach_mgr.achievements["wealthy_merchant"].unlocked)
+        import tempfile
+        from unittest.mock import patch
+        import rpg.achievements as ach_mod
+        from rpg.achievements import AchievementManager
 
-        # Add 150 gold to player
-        self.game.player.add_gold(150)
+        # Use an isolated manager so the assertion does not depend on global achievement state
+        with tempfile.TemporaryDirectory() as td, \
+             patch.object(ach_mod, "ACHIEVEMENTS_SAVE_PATH", os.path.join(td, "achievements.json")):
+            ach_mgr = AchievementManager(self.game.event_bus)
+            self.game.achievement_manager = ach_mgr
+            self.assertFalse(ach_mgr.achievements["wealthy_merchant"].unlocked)
 
-        # Verify achievement is unlocked via gold_gained event
-        self.assertTrue(ach_mgr.achievements["wealthy_merchant"].unlocked)
+            # Add 150 gold to player
+            self.game.player.add_gold(150)
+
+            # Verify achievement is unlocked via gold_gained event
+            self.assertTrue(ach_mgr.achievements["wealthy_merchant"].unlocked)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ Map loading, entity spawning, chest state and transitions.
 """
 import pygame
 from typing import Dict, List, Any, Tuple
-from rpg.constants import MAP_VILLAGE, MAP_FOREST, MAP_LAKE, MAP_DUNGEON, MAP_SUNKEN_MIRE
+from rpg.constants import MAP_VILLAGE, MAP_FOREST, MAP_RUINS, MAP_LAKE, MAP_DUNGEON, MAP_SUNKEN_MIRE
 from rpg.settings import GRID_WIDTH, GRID_HEIGHT, TILE_SIZE
 from rpg.map_loader import MapGenerator
 from rpg.combat import DamageNumber
@@ -525,6 +525,24 @@ class WorldManager:
                 enemy.atk = int(enemy.atk * spawn_mod)
 
             game.enemies.append(enemy)
+
+        # 7a. Conspiracy envoy ambush: Shadow Assassins stalk the Sunfire Ruins
+        if map_name == MAP_RUINS and hasattr(game, "quest_manager"):
+            from rpg.constants import QUEST_ACTIVE
+            envoy_q = game.quest_manager.quests.get("quest_conspiracy_envoy")
+            if envoy_q and envoy_q.status == QUEST_ACTIVE:
+                from rpg.enemy import ShadowAssassin
+                ambush_positions = [
+                    (GRID_WIDTH // 3 * TILE_SIZE, GRID_HEIGHT // 2 * TILE_SIZE),
+                    (2 * GRID_WIDTH // 3 * TILE_SIZE, GRID_HEIGHT // 2 * TILE_SIZE),
+                    (GRID_WIDTH // 2 * TILE_SIZE, (GRID_HEIGHT // 2 + 1) * TILE_SIZE),
+                ]
+                for a_pos in ambush_positions:
+                    assassin = ShadowAssassin(a_pos, [game.visible_sprites])
+                    assassin.game = game
+                    assassin.sound_manager = game.sound_manager
+                    assassin.particles = game.particles
+                    game.enemies.append(assassin)
 
         # 7b. Spawn active Nemesis Captain (and Vendetta Siege Warband if besieged)
         if hasattr(game, "nemesis_manager") and game.nemesis_manager:

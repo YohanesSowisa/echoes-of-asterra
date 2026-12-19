@@ -301,7 +301,9 @@ class CaravanManager:
                 elif hasattr(player, "xp"):
                     player.xp += 50
 
-                if hasattr(player, "gain_gold"):
+                if hasattr(player, "add_gold"):
+                    player.add_gold(30)
+                elif hasattr(player, "gain_gold"):
                     player.gain_gold(30)
                 elif hasattr(player, "gold"):
                     player.gold += 30
@@ -396,7 +398,9 @@ class CaravanManager:
             # Deliver gold to player
             player = getattr(self.game_reference, "player", None) if self.game_reference else None
             if player:
-                if hasattr(player, "gain_gold"):
+                if hasattr(player, "add_gold"):
+                    player.add_gold(total_gold)
+                elif hasattr(player, "gain_gold"):
                     player.gain_gold(total_gold)
                 elif hasattr(player, "gold"):
                     player.gold += total_gold

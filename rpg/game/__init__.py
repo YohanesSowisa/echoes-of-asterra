@@ -307,6 +307,8 @@ class Game(GameInputMixin, GameStateMixin):
                 event_bus=self.event_bus
             )
             self.event_bus.emit("quest_completed", quest_id=cq.id)
+            if cq.id == "main_quest":
+                self.game_state = STATE_VICTORY
 
         # 3c. Update central Living World simulation orchestrator
         self.living_world.update(self.dt, self.player, self.world_manager, self.visible_sprites)
