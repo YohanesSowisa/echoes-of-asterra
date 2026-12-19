@@ -382,7 +382,7 @@ Daftar modul 8 Pillar, apa yang diimpor olehnya (*Dependencies*), dan siapa yang
 
 ## 📌 7. Status Terkini & Known Technical Debt (baseline `v2.2.1`, current `v2.2.19`)
 
-- **Versi Saat Ini**: `v2.2.21`
+- **Versi Saat Ini**: `v2.2.22`
 - **Status Test Suite**: **468 / 468 Tests Passing (100% Green)** · coverage `rpg/` **64.9%** line / **57%** branch
 - **Kompilasi Bytecode**: `py_compile` 100% bersih tanpa syntax / import error.
 - **Rangkuman Perbaikan v2.2.1**:

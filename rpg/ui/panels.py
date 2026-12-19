@@ -134,7 +134,13 @@ class PanelsMixin:
 
         earned_titles = sorted(getattr(player, "titles", set()))
         if earned_titles:
-            titles_txt = self.fonts["tiny"].render("Earned: " + " · ".join(earned_titles), True, COLOR_GOLD)
+            titles_line = "Earned: " + " · ".join(earned_titles)
+            max_w = cw - 32
+            if self.fonts["tiny"].size(titles_line)[0] > max_w:
+                while titles_line and self.fonts["tiny"].size(titles_line + "...")[0] > max_w:
+                    titles_line = titles_line[:-1]
+                titles_line = titles_line.rstrip(" ·") + "..."
+            titles_txt = self.fonts["tiny"].render(titles_line, True, COLOR_GOLD)
             surface.blit(titles_txt, (cx + 16, cy + 38))
 
         # Close label & Nav hint

@@ -590,6 +590,7 @@ class TestInputEventPaths(unittest.TestCase):
 
     def setUp(self) -> None:
         pygame.init()
+        pygame.event.clear()
         self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
         self.game = Game(self.screen)
         self.game.start_new_game()

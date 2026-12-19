@@ -3,3 +3,4 @@ pygbag>=0.9
 pytest>=8.0
 coverage>=7.0
 ruff>=0.6.0
+pillow>=10.0

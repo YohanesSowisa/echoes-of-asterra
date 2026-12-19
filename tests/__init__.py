@@ -55,5 +55,9 @@ def _isolate_global_save_state() -> None:
     social.SOCIAL_SAVE_PATH = os.path.join(tmp_saves, "social_reputation.json")
     settings_store.SETTINGS_FILE_PATH = os.path.join(tmp_saves, "settings.json")
 
+    # Save slots too, while keeping the ".../saves/<name>" suffix that path tests assert.
+    import rpg.save
+    rpg.save.get_save_file_path = lambda filename: os.path.join(tmp_saves, filename)
+
 
 _isolate_global_save_state()

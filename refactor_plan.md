@@ -518,3 +518,16 @@ Target utama tetap desktop (`python main.py`, terverifikasi boot dan exit bersih
 | RR6 | Spec standalone membuka console dan tanpa icon | [x] `console=False` + `assets/icon.png`; CI memakai `--windowed --icon`. Build sukses; boot headless hanya terverifikasi untuk varian console karena windowed binary menunggu window server |
 | RR7 | R7 parsial | [~] jalur input interaktif kini dites otomatis; verifikasi browser WASM tetap backlog §10 |
 | RR8 | Catatan kecil (double persist, guard mati) | [x] persist ganda di QUIT dihapus; cabang `status_effects` mati dihapus |
+
+### Review #3 (T1–T8)
+
+| ID | Temuan | Status |
+|---|---|---|
+| T1 | Proses windowed binary tertinggal berjalan | [x] dihentikan |
+| T2 | Pillow tidak ada di dev dependencies padahal icon PNG dipakai | [x] `pillow>=10.0` |
+| T3 | `AGENTS.md` basi (test bootstrap, pytest, syntax check, aturan commit) | [x] diperbarui |
+| T4 | Boot binary windowed belum terverifikasi | [~] build sukses; butuh desktop nyata |
+| T5 | Event queue tidak dibersihkan antar input test | [x] `pygame.event.clear()` di `setUp` |
+| T6 | Slot save masih menulis ke `saves/` repo saat test | [x] `get_save_file_path` dialihkan ke direktori temp |
+| T7 | Baris gelar bisa overflow di Character panel | [x] dipotong dengan ellipsis |
+| T8 | Verifikasi WASM di browser | [~] backlog manual §10 |

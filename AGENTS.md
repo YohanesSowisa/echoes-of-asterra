@@ -6,31 +6,17 @@ Python 3.10+ / `pygame-ce` top-down action RPG. `rpg/` is the entire game packag
 
 - Install: `pip install -r requirements.txt`; build/web tools: `pip install -r requirements-dev.txt`
 - Run: `python3 main.py` from the repo root (`main.py` adds the root to `sys.path`)
-- Syntax check: `python3 -m py_compile main.py rpg/*.py rpg/services/*.py tests/*.py`
+- Syntax check: `python3 -m compileall -q main.py rpg tests`
 - Web build: `python -m pygbag --disable-sound-format-error .`, then open `http://localhost:8000/`
 - Standalone: `pyinstaller EchoesOfAsterra.spec` (CI uses per-OS onefile commands in `.github/workflows/build.yml`)
 - Tooling config lives in `pyproject.toml` (pytest, coverage, ruff); the unittest suite remains the verification gate. CI targets Python 3.11 while the README states 3.10+.
 
 ## Tests
 
-Tests use `unittest` (no pytest config) and need headless SDL: set `SDL_VIDEODRIVER=dummy` and `SDL_AUDIODRIVER=dummy` before importing pygame.
+Tests use `unittest` (pytest is available as an optional runner) and need headless SDL. `tests/__init__.py` sets `SDL_VIDEODRIVER=dummy`/`SDL_AUDIODRIVER=dummy` and awaits the async asset pipeline once per process, so individual test modules can run standalone.
 
-`rpg.animation.init_assets()` is **async** and requires a display. Several test modules still call it synchronously, so plain `python3 -m unittest discover -s tests` currently fails with `Assets not initialized!` (44 failures at the time of writing). Use this bootstrap, which initializes assets once in-process:
-
-```bash
-SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 - <<'PY'
-import asyncio, pygame, unittest
-pygame.init()
-pygame.display.set_mode((64, 64))
-from rpg.animation import init_assets
-asyncio.run(init_assets())
-suite = unittest.TestLoader().discover("tests")
-raise SystemExit(not unittest.TextTestRunner(verbosity=1).run(suite).wasSuccessful())
-PY
-```
-
-- Non-`Game` test: `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 -m unittest tests.test_services -v`
-- For one `Game`-based test, use the bootstrap above with `loadTestsFromName("tests.test_x")`.
+- Full suite: `python tests/run_suite.py` (official runner), `python -m unittest discover -s tests -t .`, or `python -m pytest`
+- One module: `python -m unittest tests.test_services -v`
 - New features are expected to add a `tests/test_<subsystem>_phaseN.py` module; existing suites are grouped by expansion phase.
 
 ## Architecture
@@ -54,7 +40,7 @@ PY
 
 ## Conventions
 
-- Mandatory release protocol (`handover.md`): bump `GAME_VERSION` in `rpg/constants.py` (semver), add a top entry to `update_logs.md` as `yyyy-mm-dd hh:mm:ss WIB`, and sync the version/features/test status in `README.md` and `handover.md`. Do not run `git commit`.
+- Mandatory release protocol (`handover.md`): bump `GAME_VERSION` in `rpg/constants.py` (semver), add a top entry to `update_logs.md` as `yyyy-mm-dd hh:mm:ss WIB`, and sync the version/features/test status in `README.md` and `handover.md`. Do not run `git commit` unless the owner explicitly asks for it (they normally request one commit per batch).
 - `README.md`, `handover.md`, and `update_logs.md` are mostly Indonesian; code, comments, docstrings, and test names are English. Keep that split.
 - UI uses one exclusive panel at a time and freezes player movement while panels, dialogue, or the shop are open (`rpg/ui/`, `rpg/player.py`). Preserve this when adding panels.
 - Pygbag/WASM constraints: call `pygame.mixer.pre_init(...)` before `pygame.init()`, do not use `SCALED` display mode, `SysFont` is monkey-patched in `main.py`, and long startup work must yield with `await asyncio.sleep(0)`. Avoid blocking loops in the frame loop.
