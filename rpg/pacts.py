@@ -574,7 +574,9 @@ class PactManager:
                         dmg = int(30 * tier_mult)
                         if hasattr(e, "take_damage"):
                             e.take_damage(dmg)
-                        if hasattr(e, "apply_stagger"):
+                        if hasattr(e, "take_poise_damage"):
+                            e.take_poise_damage(999.0)
+                        elif hasattr(e, "apply_stagger"):
                             e.apply_stagger(2.0)
                         hit_count += 1
 
@@ -589,9 +591,7 @@ class PactManager:
             player.mana -= mana_cost
 
             heal_amt = int(35 * tier_mult)
-            if hasattr(player, "heal"):
-                player.heal(heal_amt)
-            elif hasattr(player, "hp") and hasattr(player, "max_hp"):
+            if hasattr(player, "hp") and hasattr(player, "max_hp"):
                 player.hp = min(player.max_hp, player.hp + heal_amt)
 
             p_pos = (getattr(player, "x", 0), getattr(player, "y", 0))

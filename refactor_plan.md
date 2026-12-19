@@ -473,3 +473,35 @@ Target utama tetap desktop (`python main.py`, terverifikasi boot dan exit bersih
 5. First-run asset generation tidak membekukan halaman (yield di `init_assets`).
 6. Regenerasi cache map di virtual filesystem.
 7. Input mouse/keyboard dan audio di canvas browser.
+
+---
+
+## 11. Tindak Lanjut Review Mandiri (R1–R10)
+
+| ID | Temuan review | Status |
+|---|---|---|
+| R1 | `BountyManager` tidak di-reset dan tidak dipersist | [x] `reset()` + save schema v10 + test |
+| R2 | Emergent quest hilang saat load | [x] definisi quest dinamis dipersist + state generator + test |
+| R3 | Path dokumentasi basi setelah pemecahan file | [x] `handover.md` dan `AGENTS.md` diperbarui |
+| R4 | Audit P3-5/P3-20 dangkal | [x] lihat lampiran audit di bawah |
+| R5 | Coverage tanpa ambang minimum | [x] `fail_under = 55` di `pyproject.toml` |
+| R6 | Perintah test resmi belum didokumentasikan | [x] bagian "Testing" di README |
+| R7 | Verifikasi interaktif/WASM/PyInstaller | [~] PyInstaller diverifikasi; WASM & interaktif tetap backlog §10 |
+| R8 | File test integrasi monolit | [x] dipecah: `test_integration_full_simulation.py` (496) + `test_regression_batches.py` (605) |
+| R9 | Ukuran save membesar karena snapshot Chrono | [x] test batas 512 KB |
+| R10 | Perubahan settings hilang saat QUIT | [x] persist di event QUIT + `finally` `main.py` + test |
+
+### Lampiran Audit R4
+
+**Audit `except Exception` (`rpg/`):** 61 handler setelah pemecahan paket. Setelah `rpg/fonts.py` diberi log, tidak ada handler yang benar-benar silent: semuanya berisi log, `raise`, `return` eksplisit, atau fallback yang terdokumentasi. Tiga `except: pass` lama sudah diganti log pada v2.2.11.
+
+**Audit `hasattr` terhadap API yang tidak pernah didefinisikan:** ditemukan 7 nama. Yang diperbaiki:
+- `add_exp` → `gain_xp` (`rpg/dungeon_architect.py:450`) — XP capture beast sebelumnya tidak pernah diberikan.
+- `gain_gold` → `add_gold` (`rpg/outpost.py:324, 352, 381`) — pendapatan tol outpost sebelumnya tidak pernah masuk ke player.
+- `apply_stagger` → `take_poise_damage` (`rpg/pacts.py:577`) — stagger Earthshatter Quake tidak pernah terjadi.
+- `titles` → ditambahkan ke `Player` (`rpg/player.py`) — gelar "Crypt Sovereign" sebelumnya tidak pernah diberikan.
+- `heal` → cabang mati dihapus; fallback HP restore sudah benar (`rpg/pacts.py`).
+- `kill` dan `__class__` → valid (warisan pygame/builtin).
+- `status_effects` → dibiarkan sebagai guard defensif; Player memakai `elemental_statuses`.
+
+**Drift mock yang tersisa:** beberapa `MockGame`/`MockPlayer` memang double yang disederhanakan (mis. `MockGame` tidak meniru seluruh API `Game`, `MockWorldManager` punya state minimal). Ini tidak dihapus karena test tersebut menguji unit terisolasi, tetapi mock baru sebaiknya menyalin API kelas asli, bukan mengarang API fiktif.

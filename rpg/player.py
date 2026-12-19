@@ -39,6 +39,7 @@ class Player(BaseSprite):
         self.xp_needed = 180
         self.gold = 10
         self.kill_count = 0
+        self.titles: set = set()
         self.stamina_regen_rate = 14.0
         self.potion_cooldown_timer = 0.0
 
@@ -157,6 +158,7 @@ class Player(BaseSprite):
         self.xp_needed = 180
         self.gold = 10
         self.kill_count = 0
+        self.titles = set()
         self.potion_cooldown_timer = 0.0
         self.slow_timer = 0.0
         self.slow_multiplier = 0.5

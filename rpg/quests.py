@@ -63,15 +63,14 @@ class QuestManager:
     Coordinates quest status updates, parses entity/loot kills, and distributes awards.
     """
     def __init__(self) -> None:
-        self.quests: Dict[str, Quest] = {}
-        self.tracked_quest_id: Optional[str] = None
-        self._initialize_quests()
+        self.reset()
 
     def reset(self) -> None:
         """Rebuilds the quest database and clears tracking for a fresh run."""
-        self.quests = {}
-        self.tracked_quest_id = None
+        self.quests: Dict[str, Quest] = {}
+        self.tracked_quest_id: Optional[str] = None
         self._initialize_quests()
+        self._initial_quest_ids = set(self.quests.keys())
 
     def _initialize_quests(self) -> None:
         """Creates the initial game quests."""
@@ -409,29 +408,71 @@ class QuestManager:
         return None
 
     def to_dict(self) -> Dict[str, Any]:
-        """Serializes current quest states, objective progress, and tracked quest ID."""
+        """Serializes quest states, objective progress, tracked ID and dynamic definitions."""
         quest_data = {}
         for q_id, quest in self.quests.items():
-            quest_data[q_id] = {
+            entry = {
                 "status": quest.status,
                 "progress": [obj.current_count for obj in quest.objectives]
             }
+            # Dynamically generated quests are not in the base database: persist their definition
+            if q_id not in getattr(self, "_initial_quest_ids", set()):
+                entry["definition"] = {
+                    "title": quest.title,
+                    "description": quest.description,
+                    "objectives": [
+                        {"text": obj.text, "type": obj.obj_type, "target": obj.target, "required": obj.required_count}
+                        for obj in quest.objectives
+                    ],
+                    "rewards": quest.rewards,
+                    "prerequisite": quest.prerequisite,
+                    "exclusive_with": quest.exclusive_with
+                }
+            quest_data[q_id] = entry
         return {
             "quests": quest_data,
             "tracked_quest_id": self.tracked_quest_id
         }
 
+    @staticmethod
+    def _build_quest_from_definition(quest_id: str, definition: Dict[str, Any]) -> Optional[Quest]:
+        """Reconstructs a dynamically generated quest from its saved definition."""
+        if not isinstance(definition, dict):
+            return None
+        objectives = [
+            QuestObjective(
+                obj.get("text", ""),
+                obj.get("type", "kill"),
+                obj.get("target", ""),
+                int(obj.get("required", 1))
+            )
+            for obj in definition.get("objectives", [])
+        ]
+        return Quest(
+            quest_id=quest_id,
+            title=definition.get("title", quest_id),
+            description=definition.get("description", ""),
+            objectives=objectives,
+            rewards=definition.get("rewards", {}),
+            prerequisite=definition.get("prerequisite"),
+            exclusive_with=definition.get("exclusive_with")
+        )
+
     def from_dict(self, data: Dict[str, Any]) -> None:
-        """Restores quest states, objective progress, and tracked quest ID."""
+        """Restores quest states, objective progress, tracked quest ID and dynamic quests."""
         if not isinstance(data, dict):
             return
-        
+
         # Support both {"quests": {...}, "tracked_quest_id": ...} and direct dictionary {q_id: {...}}
         quest_data = data.get("quests", data)
         if isinstance(quest_data, dict):
             for q_id, q_info in quest_data.items():
                 if isinstance(q_info, dict):
                     quest = self.quests.get(q_id)
+                    if quest is None and "definition" in q_info:
+                        quest = self._build_quest_from_definition(q_id, q_info["definition"])
+                        if quest is not None:
+                            self.quests[q_id] = quest
                     if quest:
                         quest.status = q_info.get("status", quest.status)
                         progress = q_info.get("progress", [])

@@ -63,6 +63,10 @@ class BountyManager:
     handles turn-ins, and refreshes the board periodically.
     """
     def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        """Clears the board and active contracts for a fresh run."""
         self.available_bounties: List[BountyContract] = []
         self.active_bounties: List[BountyContract] = []
         self.completed_count: int = 0
@@ -158,35 +162,46 @@ class BountyManager:
         if bounty in self.active_bounties:
             self.active_bounties.remove(bounty)
 
+    @staticmethod
+    def _contract_to_dict(b: BountyContract, accepted: bool) -> Dict[str, Any]:
+        """Serializes one contract (including its acceptance state)."""
+        return {
+            "id": b.bounty_id, "title": b.title, "desc": b.description,
+            "type": b.bounty_type, "target": b.target, "display": b.target_display,
+            "req": b.required_count, "cur": b.current_count,
+            "gold": b.gold_reward, "xp": b.xp_reward, "accepted": accepted,
+            "done": b.is_completed, "turned_in": b.is_turned_in,
+        }
+
+    @staticmethod
+    def _contract_from_dict(bd: Dict[str, Any], accepted: bool) -> BountyContract:
+        """Rebuilds one contract from save data."""
+        return BountyContract(
+            bounty_id=bd["id"], title=bd["title"], description=bd["desc"],
+            bounty_type=bd["type"], target=bd["target"], target_display=bd["display"],
+            required_count=bd["req"], current_count=bd["cur"],
+            gold_reward=bd["gold"], xp_reward=bd["xp"],
+            is_accepted=accepted, is_completed=bd.get("done", False),
+            is_turned_in=bd.get("turned_in", False),
+        )
+
     def to_dict(self) -> Dict[str, Any]:
         """Serializes bounty state for save system."""
         return {
             "completed_count": self.completed_count,
             "counter": self._bounty_counter,
-            "active": [
-                {
-                    "id": b.bounty_id, "title": b.title, "desc": b.description,
-                    "type": b.bounty_type, "target": b.target, "display": b.target_display,
-                    "req": b.required_count, "cur": b.current_count,
-                    "gold": b.gold_reward, "xp": b.xp_reward,
-                    "done": b.is_completed, "turned_in": b.is_turned_in,
-                }
-                for b in self.active_bounties
-            ],
+            "available": [self._contract_to_dict(b, False) for b in self.available_bounties],
+            "active": [self._contract_to_dict(b, True) for b in self.active_bounties],
         }
 
     def from_dict(self, data: Dict[str, Any]) -> None:
         """Restores bounty state from save data."""
+        self.reset()
+        if not isinstance(data, dict):
+            return
         self.completed_count = data.get("completed_count", 0)
         self._bounty_counter = data.get("counter", 0)
-        self.active_bounties.clear()
+        for bd in data.get("available", []):
+            self.available_bounties.append(self._contract_from_dict(bd, bd.get("accepted", False)))
         for bd in data.get("active", []):
-            b = BountyContract(
-                bounty_id=bd["id"], title=bd["title"], description=bd["desc"],
-                bounty_type=bd["type"], target=bd["target"], target_display=bd["display"],
-                required_count=bd["req"], current_count=bd["cur"],
-                gold_reward=bd["gold"], xp_reward=bd["xp"],
-                is_accepted=True, is_completed=bd.get("done", False),
-                is_turned_in=bd.get("turned_in", False),
-            )
-            self.active_bounties.append(b)
+            self.active_bounties.append(self._contract_from_dict(bd, True))

@@ -215,6 +215,7 @@ class GameStateMixin:
         self.npc_memory.reset()
         self.memory_manager.reset()
         self.reputation_manager.reset()
+        self.bounty_manager.reset()
 
         # Living world simulation, including scheduler/progression/director/schedules/economy
         self.living_world.reset()

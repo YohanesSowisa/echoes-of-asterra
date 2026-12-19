@@ -29,12 +29,12 @@ class MockEnemy:
 class MockPlayer:
     def __init__(self, gold: int = 500):
         self.gold = gold
-        self.exp = 0
+        self.xp = 0
         self.titles = set()
         self.inventory = Inventory(size=20)
 
-    def add_exp(self, amount: int):
-        self.exp += amount
+    def gain_xp(self, amount: int):
+        self.xp += amount
 
 
 class MockGame:
@@ -84,7 +84,7 @@ class TestDungeonArchitectPhase2(unittest.TestCase):
         self.assertTrue(succ_cap)
         self.assertIn("Successfully captured", msg_cap)
         self.assertTrue(weak_wolf.is_dead)
-        self.assertEqual(self.player.exp, 25)
+        self.assertEqual(self.player.xp, 25)
         self.assertEqual(self.player.inventory.get_item_count("Beast Capture Net"), 1)
 
         # Check captured monster in reserve roster

@@ -12,6 +12,8 @@ omit = ["tests/*"]
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
+# Conservative floor: measured line coverage is 64.9%; raise after the first branch baseline.
+fail_under = 55
 exclude_lines = [
     "pragma: no cover",
     "if __name__ == .__main__.:",

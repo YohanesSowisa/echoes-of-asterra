@@ -46,7 +46,7 @@ echoes-of-asterra/
     ├── balance.py, telemetry.py, style_scoring.py # Difficulty scaling, telemetry, combat style evaluator
     ├── enemy.py, boss.py, ai.py, director.py # Enemy archetypes, boss mechanics & AI state machines
     ├── combat.py, weapon_types.py, skills.py, hazards.py # Hit resolution, combos, spell trees, traps
-    ├── dungeon_gen.py, map_loader.py, world.py # BSP dungeon generation, map loading & world manager
+    ├── dungeon_gen.py, map_loader.py, world/ # BSP dungeon generation, map loading & world manager
     ├── items.py, inventory.py, equipment.py, crafting.py, settlement.py # Items, backpack, gear sockets, forge, settlement
     ├── save.py, events.py, scheduler.py # Serialization (Schema v3), EventBus pub/sub, day tick scheduler
     ├── camera.py, collision.py, particles.py, weather.py, lighting.py, sound.py # Viewport, AABB physics, SFX, Weather & Lighting
@@ -76,7 +76,7 @@ echoes-of-asterra/
 ### B. UI & Kontrol Karakter (Harvest Moon Freeze & Exclusive Single Panel)
 - **Harvest Moon-style Control Freeze (`rpg/player.py`)**:
   - Ketika jendela UI apa pun (**`'V'`**, **`'I'`**, **`'N'`**, **`'G'`**), Dialog NPC, atau Toko Silas terbuka, kontrol gerakan (WASD), serangan (J), dash (Spasi), dan skill **dibekukan total** (`velocity = (0,0)`).
-- **Exclusive Single Active Panel (`rpg/ui.py`)**:
+- **Exclusive Single Active Panel (`rpg/ui/`)**:
   - Membuka satu panel UI otomatis menutup panel lain. Hanya 1 panel aktif di layar (mencegah tab overlapping).
 - **Character Sheet UI (`'V'`)**:
   - Lebar panel `680px`, 6 Tab Interaktif (`[Factions]`, `[Social]`, `[Town]`, `[Achiev]`, `[Bestiary]`, `[Nemesis]`), navigasi keyboard (`A`/`D`, `Tab`, `1`–`6`, Tombol Panah), dan menampilkan **Gelar Aktif Player** pada header window.
@@ -279,7 +279,7 @@ Berikut adalah peta ketergantungan lengkap seluruh modul `rpg/*.py` (30+ modul t
 | **Core Engine** | `game.py`, `settings.py`, `constants.py`, `events.py`, `scheduler.py`, `save.py`, `services/*` | State machine, event pub/sub, time loop, serialisasi data |
 | **Player & Combat** | `player.py`, `combat.py`, `weapon_types.py`, `skills.py`, `equipment.py`, `inventory.py`, `items.py`, `crafting.py` | Kontrol hero, kombo senjata, sistem poise, spell trees, inventory |
 | **Enemies & AI** | `enemy.py`, `boss.py`, `ai.py`, `director.py` | Arketipe musuh, AI state machines, encounter pacing |
-| **World & Environment** | `world.py`, `map_loader.py`, `dungeon_gen.py`, `weather.py`, `lighting.py`, `hazards.py`, `camera.py`, `collision.py`, `particles.py`, `sound.py` | Rendering peta, BSP dungeon, cuaca dinamis, siklus siang-malam |
+| **World & Environment** | `rpg/world/`, `map_loader.py`, `dungeon_gen.py`, `weather.py`, `lighting.py`, `hazards.py`, `camera.py`, `collision.py`, `particles.py`, `sound.py` | Rendering peta, BSP dungeon, cuaca dinamis, siklus siang-malam |
 | **Living Simulation** | `living_world.py`, `world_state.py`, `factions.py`, `faction_war.py`, `settlement.py`, `economy.py`, `ecology.py`, `rumors.py`, `consequences.py`, `emergent_quests.py`, `rival.py` | Simulasi otonom dunia, perang wilayah, faksi, rumor, ekologi |
 | **Memory & Social** | `npc.py`, `npc_memory.py`, `npc_schedule.py`, `memory.py`, `social.py`, `bard.py`, `mythos.py`, `mythos_reader.py` | Memori sosial, relasi NPC, balada Bard Finn, pewarisan pahlawan |
 | **UI & Feedback** | `ui.py`, `notification.py`, `style_scoring.py`, `balance.py`, `telemetry.py` | HUD gauges, tab tutorial 2D grid, toast queue, style scoring |
@@ -299,7 +299,7 @@ Daftar modul 8 Pillar, apa yang diimpor olehnya (*Dependencies*), dan siapa yang
 #### 🌊 Pillar 1: Sunken Mire & Ancient Leylines (`sunken_mire.py`, `leylines.py`)
 - **Impor Langsung (Dependencies)**: `constants.py`, `items.py`, `events.py`, `settings.py`
 - **Diimpor Oleh (Reverse Dependencies)**:
-  - `world.py`: Men-spawn `LeylineSprite` dan `MireHerbSprite` di map.
+  - `rpg/world/`: Men-spawn `LeylineSprite` dan `MireHerbSprite` di map.
   - `player.py`: Menghitung penalti kecepatan air rawa (`get_speed_multiplier()`) dan durasi elixir (`waterstrider_timer`).
   - `ui.py`: Menampilkan HUD status badge pasang-surut (`TIDE`) dan kontaminasi spora (`ROT`).
   - `save.py`: Serialisasi status pasang-surut dan nodus leylines aktif (Schema v7).
@@ -310,7 +310,7 @@ Daftar modul 8 Pillar, apa yang diimpor olehnya (*Dependencies*), dan siapa yang
 - **Diimpor Oleh (Reverse Dependencies)**:
   - `game.py`: Mengelola siklus countdown 30 hari konspirasi.
   - `ui.py`: Merender badge status darurat `🕵️ COUP: Dxx/30 (xx%)` di HUD.
-  - `world.py`: Men-spawn agen sindikat `CorruptLieutenantBran`.
+  - `rpg/world/`: Men-spawn agen sindikat `CorruptLieutenantBran`.
   - `faction_war.py`: Memproses sabotase terselubung (`covert_shift_ownership`).
   - `save.py`: Serialisasi data pengaruh sindikat dan status tersangka.
 
@@ -318,7 +318,7 @@ Daftar modul 8 Pillar, apa yang diimpor olehnya (*Dependencies*), dan siapa yang
 - **Impor Langsung (Dependencies)**: `constants.py`, `events.py`, `items.py`, `companion.py`, `settlement.py`, `faction_war.py`
 - **Diimpor Oleh (Reverse Dependencies)**:
   - `game.py`: Menangani timer simulasi ambush karavan dan perpindahan konvoi.
-  - `world.py`: Men-spawn menara outpost (`OutpostTowerSprite`), sentri penjaga, dan gerobak karavan (`CaravanEntity`).
+  - `rpg/world/`: Men-spawn menara outpost (`OutpostTowerSprite`), sentri penjaga, dan gerobak karavan (`CaravanEntity`).
   - `ui.py`: Menampilkan peringatan darurat sergapan karavan (`⚠️ CARAVAN ATTACKED!`).
   - `save.py`: Serialisasi data kepemilikan outpost, level benteng, dan ledger pajak.
 - ⚠️ **Klaster Keterikatan Erat (Tightly Coupled Group)**:
@@ -328,7 +328,7 @@ Daftar modul 8 Pillar, apa yang diimpor olehnya (*Dependencies*), dan siapa yang
 #### ❄️ Pillar 4: Cataclysm Epochs (`epochs.py`)
 - **Impor Langsung (Dependencies)**: `constants.py`, `events.py`, `settings.py`, `weather.py`, `animation.py`
 - **Diimpor Oleh (Reverse Dependencies)**:
-  - `world.py`: Menerapkan mutasi tilemap prosedural in-memory (Deluge, Scorched, Glacial, Withered).
+  - `rpg/world/`: Menerapkan mutasi tilemap prosedural in-memory (Deluge, Scorched, Glacial, Withered).
   - `player.py`: Menangani kontak hazard magma cair (-4 HP/s) dan inersia luncur es licin (`ice`).
   - `ui.py`: Merender badge indikator era aktif di layar.
   - `mythos.py`: Mewariskan era awal generasi berikutnya berdasarkan kekalahan hero terdahulu.
@@ -347,7 +347,7 @@ Daftar modul 8 Pillar, apa yang diimpor olehnya (*Dependencies*), dan siapa yang
 - **Diimpor Oleh (Reverse Dependencies)**:
   - `player.py`: Menghitung jangkauan serangan (`get_attack_range_multiplier()`) dan spell aktif (`cast_pact_ability()`).
   - `equipment.py`: Menerapkan bonus defense Titan (+6..+12) dan penalti kecepatan gerak (0.90x).
-  - `world.py`: Men-spawn altar perjanjian (`PactAltarSprite`) di dungeon, cave, ruins, dan sanctuary village.
+  - `rpg/world/`: Men-spawn altar perjanjian (`PactAltarSprite`) di dungeon, cave, ruins, dan sanctuary village.
   - `animation.py`: Merender mutasi fisik prosedural (tentakel void, pauldrons granit, sayap emas solar).
   - `ui.py`: Menampilkan status pakta dan progress mastery tier di lembar karakter (`'V'`).
   - `save.py`: Serialisasi pakta aktif dan tier ascension.
@@ -375,15 +375,15 @@ Daftar modul 8 Pillar, apa yang diimpor olehnya (*Dependencies*), dan siapa yang
 
 1. **Mengubah `constants.py` / `settings.py`**: Berdampak pada SELURUH game. Pastikan tidak menghapus ID yang dipakai serialisasi `save.py`.
 2. **Mengubah `player.py`**: Pastikan recalculation stats di `equipment.py` tetap sinkron (termasuk modifier Soul Pacts dan Alchemical Elixirs).
-3. **Mengubah `world.py`**: Pastikan koordinat spawn entitas baru tidak bertabrakan dengan entitas existing di map yang sama (lihat koordinat aman di catatan audit).
+3. **Mengubah `rpg/world/`**: Pastikan koordinat spawn entitas baru tidak bertabrakan dengan entitas existing di map yang sama (lihat koordinat aman di catatan audit).
 4. **Menambahkan Sistem Baru**: Selalu manfaatkan `EventBus` (`events.py`) untuk decoupled pub/sub daripada menambahkan hard circular references.
 
 ---
 
-## 📌 7. Status Terkini & Known Technical Debt (`v2.2.1`)
+## 📌 7. Status Terkini & Known Technical Debt (baseline `v2.2.1`, current `v2.2.19`)
 
-- **Versi Saat Ini**: `v2.2.19`
-- **Status Test Suite**: **457 / 457 Tests Passing (100% Green)** · coverage `rpg/` **64.9%** (line)
+- **Versi Saat Ini**: `v2.2.20`
+- **Status Test Suite**: **461 / 461 Tests Passing (100% Green)** · coverage `rpg/` **64.9%** (line)
 - **Kompilasi Bytecode**: `py_compile` 100% bersih tanpa syntax / import error.
 - **Rangkuman Perbaikan v2.2.1**:
   - *Kelompok 1 (Fatal Blockers)*: Leyline `load_map` fast travel, Morning Briefing Epoch Title data accessor, `QuestManager` serialization & Chrono Rewind rollback, and `SaveSystem` Discovery load pipeline.
@@ -392,7 +392,7 @@ Daftar modul 8 Pillar, apa yang diimpor olehnya (*Dependencies*), dan siapa yang
 
 ### ⚠️ Known Technical Debt (Catatan untuk Sesi Refactoring Khusus)
 - **Item 12: Standardisasi String Literal Map ke `MAP_*` Constants**:
-  - Terdapat lebih dari 150 string literal nama map (seperti `"village"`, `"forest"`, `"lake"`, `"cave"`, `"dungeon"`, `"ruins"`, `"sunken_mire"`, `"submerged_temple"`) yang tersebar di 14 modul codebase (`world.py`, `ai.py`, `director.py`, `living_world.py`, `conspiracy.py`, `outpost.py`, dll.) alih-alih menggunakan konstanta terpusat `MAP_*` dari `rpg/constants.py`.
+  - Terdapat lebih dari 150 string literal nama map (seperti `"village"`, `"forest"`, `"lake"`, `"cave"`, `"dungeon"`, `"ruins"`, `"sunken_mire"`, `"submerged_temple"`) yang tersebar di 14 modul codebase (`rpg/world/`, `ai.py`, `director.py`, `living_world.py`, `conspiracy.py`, `outpost.py`, dll.) alih-alih menggunakan konstanta terpusat `MAP_*` dari `rpg/constants.py`.
   - **Blast Radius**: Sangat luas (lintas hampir semua subsistem engine dan serialisasi save).
   - **Rekomendasi**: Dikerjakan dalam sesi refactoring terisolasi tersendiri dengan verifikasi automated test menyeluruh.
 

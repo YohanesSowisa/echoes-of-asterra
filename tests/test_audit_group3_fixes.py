@@ -78,7 +78,7 @@ class TestAuditGroup3Fixes(unittest.TestCase):
 
         # Assert schema version upgraded
         self.assertEqual(migrated["save_schema_version"], SAVE_SCHEMA_VERSION)
-        self.assertEqual(SAVE_SCHEMA_VERSION, 9)
+        self.assertEqual(SAVE_SCHEMA_VERSION, 10)
 
         # Assert all 7 newer subsystems are safely defaulted to dictionaries
         for key in ["conspiracy", "outposts", "epochs", "monopoly", "dungeon_architect", "chrono", "discovery"]:

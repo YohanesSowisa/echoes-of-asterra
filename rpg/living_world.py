@@ -292,7 +292,8 @@ class LivingWorldManager:
             "rival": self.rival.to_dict() if hasattr(self, "rival") else {},
             "nemesis": self.nemesis.to_dict() if hasattr(self, "nemesis") else {},
             "companions": self.companions.to_dict() if hasattr(self, "companions") else {},
-            "festival": self.festival.to_dict() if hasattr(self, "festival") else {}
+            "festival": self.festival.to_dict() if hasattr(self, "festival") else {},
+            "emergent_quests": self.emergent_quests.to_dict() if hasattr(self, "emergent_quests") else {}
         }
 
     def from_dict(self, data: Dict[str, Any]) -> None:
@@ -333,3 +334,5 @@ class LivingWorldManager:
             self.companions.from_dict(data["companions"])
         if "festival" in data and hasattr(self, "festival"):
             self.festival.from_dict(data["festival"])
+        if "emergent_quests" in data and hasattr(self, "emergent_quests"):
+            self.emergent_quests.from_dict(data["emergent_quests"])

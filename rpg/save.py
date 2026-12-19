@@ -13,7 +13,7 @@ logger = logging.getLogger("SaveSystem")
 
 from rpg.paths import get_save_file_path
 
-SAVE_SCHEMA_VERSION = 9
+SAVE_SCHEMA_VERSION = 10
 
 
 def get_save_path(slot: int) -> str:
@@ -261,6 +261,10 @@ def migrate_save(data: Dict[str, Any]) -> Dict[str, Any]:
             p.setdefault("xp_needed", int(180 * max(1, p.get("level", 1)) ** 1.5))
             p.setdefault("quick_slots", {})
 
+    if version < 10:
+        # Schema v10: Bounty board state
+        data.setdefault("bounties", {})
+
     # Upgrade schema version
     data["save_schema_version"] = SAVE_SCHEMA_VERSION
 
@@ -431,14 +435,8 @@ class SaveSystem:
             "quick_slots": {str(k): v for k, v in player.inventory.quick_slots.items()},
         }
 
-        # 2. Quest Progress
-        quest_data = {}
-        for q_id, quest in quest_manager.quests.items():
-            obj_progress = [obj.current_count for obj in quest.objectives]
-            quest_data[q_id] = {
-                "status": quest.status,
-                "progress": obj_progress
-            }
+        # 2. Quest Progress (includes tracked quest and dynamic quest definitions)
+        quest_data = quest_manager.to_dict()
 
         # 3. World State
         world_data = {
@@ -472,6 +470,8 @@ class SaveSystem:
             if hasattr(player.game, "living_world"):
                 # living_world already contains progression and world_state
                 save_payload["living_world"] = player.game.living_world.to_dict()
+            if hasattr(player.game, "bounty_manager"):
+                save_payload["bounties"] = player.game.bounty_manager.to_dict()
             if hasattr(player.game, "factions"):
                 save_payload["factions"] = player.game.factions.to_dict()
             if hasattr(player.game, "npc_memory"):
@@ -632,14 +632,8 @@ class SaveSystem:
             for name, skill in player.skill_manager.skills.items():
                 skill.unlocked = (name in player_data["skills_unlocked"])
 
-            # --- Restore Quest Progress ---
-            for q_id, q_info in quest_data.items():
-                quest = quest_manager.quests.get(q_id)
-                if quest:
-                    quest.status = q_info["status"]
-                    for idx, progress_cnt in enumerate(q_info["progress"]):
-                        if idx < len(quest.objectives):
-                            quest.objectives[idx].set_progress(progress_cnt)
+            # --- Restore Quest Progress (including dynamic quest definitions) ---
+            quest_manager.from_dict(quest_data)
 
             # --- Restore World Progress ---
             world_manager.chests_opened = world_data.get("chests_opened", {})
@@ -652,6 +646,8 @@ class SaveSystem:
                 if "living_world" in save_payload and hasattr(player.game, "living_world"):
                     # living_world restores progression and world_state internally
                     player.game.living_world.from_dict(save_payload["living_world"])
+                if "bounties" in save_payload and hasattr(player.game, "bounty_manager"):
+                    player.game.bounty_manager.from_dict(save_payload["bounties"])
                 if "factions" in save_payload and hasattr(player.game, "factions"):
                     player.game.factions.from_dict(save_payload["factions"])
                 if "npc_memories" in save_payload and hasattr(player.game, "npc_memory"):

@@ -321,7 +321,9 @@ class OutpostManager:
         outpost.unclaimed_toll_gold = 0
         outpost.total_toll_collected += gold_amount
 
-        if hasattr(player, "gain_gold"):
+        if hasattr(player, "add_gold"):
+            player.add_gold(gold_amount)
+        elif hasattr(player, "gain_gold"):
             player.gain_gold(gold_amount)
         elif hasattr(player, "gold"):
             player.gold += gold_amount
@@ -349,7 +351,9 @@ class OutpostManager:
                 collected_outposts += 1
 
         if total_collected > 0:
-            if hasattr(player, "gain_gold"):
+            if hasattr(player, "add_gold"):
+                player.add_gold(total_collected)
+            elif hasattr(player, "gain_gold"):
                 player.gain_gold(total_collected)
             elif hasattr(player, "gold"):
                 player.gold += total_collected
@@ -378,7 +382,9 @@ class OutpostManager:
                 if outpost.has_automated_courier or outpost.level >= 3:
                     # Automated Courier Relay: directly deposit to player's bank
                     if player:
-                        if hasattr(player, "gain_gold"):
+                        if hasattr(player, "add_gold"):
+                            player.add_gold(outpost.daily_toll_income)
+                        elif hasattr(player, "gain_gold"):
                             player.gain_gold(outpost.daily_toll_income)
                         elif hasattr(player, "gold"):
                             player.gold += outpost.daily_toll_income

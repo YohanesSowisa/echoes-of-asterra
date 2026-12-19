@@ -7,7 +7,6 @@ Mire botanical flora foraging, Alchemy crafting recipes, and Elixir active buff 
 import unittest
 import os
 import pygame
-from typing import Any
 
 from rpg.events import EventBus
 from rpg.constants import MAP_SUNKEN_MIRE, TIDE_LOW, ELEMENT_POISON
@@ -61,10 +60,6 @@ class MockWorldManager:
     def __init__(self):
         self.current_map = MAP_SUNKEN_MIRE
         self.current_map_name = MAP_SUNKEN_MIRE
-
-    def change_map(self, target_map: str, spawn_pos: Any = None):
-        self.current_map = target_map
-        self.current_map_name = target_map
 
 
 class MockGame:

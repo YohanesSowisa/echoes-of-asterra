@@ -1,7 +1,7 @@
-# Echoes of Asterra — Living World Action RPG (`v2.2.19`)
+# Echoes of Asterra — Living World Action RPG (`v2.2.20`)
 
-> 🏷️ **Version**: `v2.2.19` (Definition of Done Closed: Full Regression Evidence)
-> 🧪 **Automated Tests**: **457 / 457 Tests Passing (100% Green)** (426 Unit/Soak/Integration Tests + 17 Dynamic Lead Tests + 14 Cross-Module Audit Tests)
+> 🏷️ **Version**: `v2.2.20` (Self-Review Follow-up: Bounties, Dynamic Quests & Audit Fixes)
+> 🧪 **Automated Tests**: **461 / 461 Tests Passing (100% Green)** (430 Unit/Soak/Integration Tests + 17 Dynamic Lead Tests + 14 Cross-Module Audit Tests)
 > 📘 **Dokumen Serah Terima AI / Developer**: Lihat [handover.md](handover.md) untuk panduan arsitektur & kelanjutan proyek di sesi chat baru.
 > 📜 **Histori Log Pembaruan**: Lihat [update_logs.md](update_logs.md) untuk riwayat lengkap penambahan fitur & perbaikan bug.
 
@@ -151,6 +151,13 @@ A portable compiled binary (requires PyInstaller).
    ```
 2. **Play:** Run the compiled binary found inside the `dist/` folder.
    *(Saves are safely routed to standard OS persistent paths, avoiding PyInstaller temp-folder wipes.)*
+
+### Testing
+```bash
+python tests/run_suite.py                    # official headless runner (SDL dummy + async assets)
+python -m unittest discover -s tests -t .    # equivalent plain unittest command
+python -m pytest                            # pytest, config in pyproject.toml
+```
 
 ---
 

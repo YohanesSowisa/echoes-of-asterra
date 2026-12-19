@@ -447,7 +447,9 @@ class DungeonArchitectManager:
         if hasattr(enemy, "kill"):
             enemy.kill()
 
-        if hasattr(player, "add_exp"):
+        if hasattr(player, "gain_xp"):
+            player.gain_xp(25)
+        elif hasattr(player, "add_exp"):
             player.add_exp(25)
 
         if self.event_bus:
