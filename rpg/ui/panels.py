@@ -132,6 +132,11 @@ class PanelsMixin:
         hdr = self.fonts["medium"].render(f"Hero Attributes  •  Title: {active_title}", True, COLOR_UI_HIGHLIGHT)
         surface.blit(hdr, (cx + 16, cy + 16))
 
+        earned_titles = sorted(getattr(player, "titles", set()))
+        if earned_titles:
+            titles_txt = self.fonts["tiny"].render("Earned: " + " · ".join(earned_titles), True, COLOR_GOLD)
+            surface.blit(titles_txt, (cx + 16, cy + 38))
+
         # Close label & Nav hint
         cls = self.fonts["small"].render("[1-6/Tab] Tabs | [V] Close", True, COLOR_GRAY)
         surface.blit(cls, (cx + cw - cls.get_width() - 16, cy + 18))

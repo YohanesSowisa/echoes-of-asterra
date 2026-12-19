@@ -1,7 +1,7 @@
-# Echoes of Asterra — Living World Action RPG (`v2.2.20`)
+# Echoes of Asterra — Living World Action RPG (`v2.2.21`)
 
-> 🏷️ **Version**: `v2.2.20` (Self-Review Follow-up: Bounties, Dynamic Quests & Audit Fixes)
-> 🧪 **Automated Tests**: **461 / 461 Tests Passing (100% Green)** (430 Unit/Soak/Integration Tests + 17 Dynamic Lead Tests + 14 Cross-Module Audit Tests)
+> 🏷️ **Version**: `v2.2.21` (Second Review: Titles, Hermetic Tests, Input Coverage & Packaging)
+> 🧪 **Automated Tests**: **468 / 468 Tests Passing (100% Green)** (437 Unit/Soak/Integration Tests + 17 Dynamic Lead Tests + 14 Cross-Module Audit Tests)
 > 📘 **Dokumen Serah Terima AI / Developer**: Lihat [handover.md](handover.md) untuk panduan arsitektur & kelanjutan proyek di sesi chat baru.
 > 📜 **Histori Log Pembaruan**: Lihat [update_logs.md](update_logs.md) untuk riwayat lengkap penambahan fitur & perbaikan bug.
 

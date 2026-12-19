@@ -3,18 +3,6 @@ Echoes of Asterra - Cross-module regression batches
 Covers fixes from the audit batches: save/reset/loot/weather/enemies/crypt,
 event wiring, chrono payload rewind, and UI/world/enemy/game package splits.
 """
-"""
-Echoes of Asterra - Full Living World 30-Day Simulation Soak & Integration Test
-Simulates >= 30 consecutive in-game days with all 22 subsystems and 8 master expansion pillars
-active concurrently in a headless environment (SDL_VIDEODRIVER=dummy).
-
-Features:
-1. Virtual clock step ticker (Option A time compression): Advances 10.0s per frame without altering production code.
-2. Cross-pillar scheduled event triggers (Companions, Pacts, Outposts, Nemesis, Epochs, Conspiracy, Monopoly, Chrono).
-3. Continuous multi-pillar invariant checks at every day tick.
-4. Per-manager execution time profiling via time.perf_counter.
-5. Save/Load serialization roundtrip validation (Schema v7, slot 99).
-"""
 import os
 import tempfile
 import unittest
@@ -26,7 +14,9 @@ os.environ["SDL_AUDIODRIVER"] = "dummy"
 
 import pygame
 
-from rpg.constants import QUEST_ACTIVE
+from rpg.constants import (
+    QUEST_ACTIVE, STATE_MENU, STATE_PLAYING, STATE_SETTINGS, STATE_PAUSED, STATE_DIALOGUE
+)
 from rpg.settings import SCREEN_WIDTH, SCREEN_HEIGHT
 from rpg.game import Game
 from rpg.save import SaveSystem
@@ -217,6 +207,19 @@ class TestBatch2Regressions(unittest.TestCase):
         self.assertIsNotNone(restored)
         self.assertEqual(restored.title, "Emergent Test")
         self.assertEqual(restored.objectives[0].current_count, 2)
+
+    def test_player_titles_roundtrip(self) -> None:
+        """Earned titles must render, persist across save/load, and clear on New Game."""
+        g = self.game
+        g.player.titles = {"Crypt Sovereign", "The Sovereign Baron"}
+        g.ui_manager.open_panels = {"character"}
+        g.draw()
+
+        self._save_and_reload()
+
+        self.assertEqual(g.player.titles, {"Crypt Sovereign", "The Sovereign Baron"})
+        g.start_new_game()
+        self.assertEqual(g.player.titles, set())
 
 class TestBatch3Regressions(unittest.TestCase):
     """Regression coverage for event payloads, hazards, fast travel, bestiary, map cache and legacy keys."""
@@ -580,6 +583,88 @@ class TestModule53Regressions(unittest.TestCase):
         game.game_state = STATE_DIALOGUE
         game.update()
         self.assertNotIn("update", game.services.profiling._start_times)
+
+
+class TestInputEventPaths(unittest.TestCase):
+    """Exercises real KEYDOWN paths through Game.process_events."""
+
+    def setUp(self) -> None:
+        pygame.init()
+        self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+        self.game = Game(self.screen)
+        self.game.start_new_game()
+
+    def _press(self, key: int) -> None:
+        pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=key, unicode="", mod=0))
+        self.game.update()
+
+    def test_menu_navigation_and_new_adventure(self) -> None:
+        g = self.game
+        g.game_state = STATE_MENU
+        g.ui_manager.menu_select_idx = 0
+        self._press(pygame.K_DOWN)
+        self.assertEqual(g.ui_manager.menu_select_idx, 1)
+        self._press(pygame.K_UP)
+        self.assertEqual(g.ui_manager.menu_select_idx, 0)
+        self._press(pygame.K_RETURN)
+        self.assertEqual(g.game_state, STATE_PLAYING)
+
+    def test_settings_navigation_and_escape(self) -> None:
+        g = self.game
+        g.game_state = STATE_SETTINGS
+        g.ui_manager.settings_select_idx = 0
+        old_volume = g.sound_manager.music_volume
+        self._press(pygame.K_RIGHT)
+        self.assertGreaterEqual(g.sound_manager.music_volume, old_volume)
+        self._press(pygame.K_DOWN)
+        self.assertEqual(g.ui_manager.settings_select_idx, 1)
+        self._press(pygame.K_ESCAPE)
+        self.assertEqual(g.game_state, STATE_MENU)
+
+    def test_panel_toggle_and_escape_roundtrip(self) -> None:
+        g = self.game
+        g.game_state = STATE_PLAYING
+        self._press(pygame.K_i)
+        self.assertIn("inventory", g.ui_manager.open_panels)
+        self._press(pygame.K_ESCAPE)
+        self.assertNotIn("inventory", g.ui_manager.open_panels)
+        self._press(pygame.K_v)
+        self.assertIn("character", g.ui_manager.open_panels)
+        self._press(pygame.K_ESCAPE)
+        self.assertNotIn("character", g.ui_manager.open_panels)
+
+    def test_inventory_wasd_navigation(self) -> None:
+        g = self.game
+        g.game_state = STATE_PLAYING
+        self._press(pygame.K_i)
+        g.ui_manager.selected_inventory_slot = 0
+        self._press(pygame.K_d)
+        self.assertEqual(g.ui_manager.selected_inventory_slot, 1)
+        self._press(pygame.K_s)
+        self.assertEqual(g.ui_manager.selected_inventory_slot, 7)
+        self._press(pygame.K_a)
+        self.assertEqual(g.ui_manager.selected_inventory_slot, 6)
+        self._press(pygame.K_ESCAPE)
+
+    def test_pause_menu_escape_roundtrip(self) -> None:
+        g = self.game
+        g.game_state = STATE_PLAYING
+        self._press(pygame.K_ESCAPE)
+        self.assertEqual(g.game_state, STATE_PAUSED)
+        self._press(pygame.K_ESCAPE)
+        self.assertEqual(g.game_state, STATE_PLAYING)
+
+    def test_dialogue_advance_and_close(self) -> None:
+        from rpg.dialogue import DialogueNode
+        g = self.game
+        g.dialogue_manager.add_node(DialogueNode("review_node", "Tester", "Hello there.", []))
+        g.dialogue_manager.start_dialogue("review_node")
+        g.game_state = STATE_DIALOGUE
+        self._press(pygame.K_SPACE)
+        self.assertTrue(g.dialogue_manager.typing_finished)
+        self._press(pygame.K_SPACE)
+        self.assertIsNone(g.dialogue_manager.current_node)
+        self.assertEqual(g.game_state, STATE_PLAYING)
 
 
 if __name__ == "__main__":

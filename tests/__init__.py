@@ -34,3 +34,26 @@ def ensure_headless_assets() -> None:
 
 
 ensure_headless_assets()
+
+
+def _isolate_global_save_state() -> None:
+    """Redirects global side-channel save files to a temp dir so tests are hermetic."""
+    import atexit
+    import shutil
+    import tempfile
+
+    tmp_root = tempfile.mkdtemp(prefix="asterra-tests-")
+    tmp_saves = os.path.join(tmp_root, "saves")
+    os.makedirs(tmp_saves, exist_ok=True)
+    atexit.register(shutil.rmtree, tmp_root, True)
+
+    from rpg import achievements, bestiary, memory, mythos, settings_store, social
+    achievements.ACHIEVEMENTS_SAVE_PATH = os.path.join(tmp_saves, "achievements.json")
+    bestiary.BESTIARY_SAVE_PATH = os.path.join(tmp_saves, "bestiary.json")
+    mythos.MYTHOS_FILE_PATH = os.path.join(tmp_saves, "mythos_history.json")
+    memory.MEMORIES_SAVE_PATH = os.path.join(tmp_saves, "memories.json")
+    social.SOCIAL_SAVE_PATH = os.path.join(tmp_saves, "social_reputation.json")
+    settings_store.SETTINGS_FILE_PATH = os.path.join(tmp_saves, "settings.json")
+
+
+_isolate_global_save_state()

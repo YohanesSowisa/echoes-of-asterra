@@ -42,3 +42,5 @@ assets/ui/*.png
 
 # Runtime Telemetry & Profiling Logs
 profiling_export.json
+.coverage
+htmlcov/

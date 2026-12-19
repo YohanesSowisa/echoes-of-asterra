@@ -429,6 +429,7 @@ class SaveSystem:
             "inventory": inventory_list,
             "equipment": equipment_dict,
             "skills_unlocked": [name for name, s in player.skill_manager.skills.items() if s.unlocked],
+            "titles": sorted(getattr(player, "titles", set())),
             "waterstrider_timer": getattr(player, "waterstrider_timer", 0.0),
             "cleansing_draught_timer": getattr(player, "cleansing_draught_timer", 0.0),
             "leyline_surge_timer": getattr(player, "leyline_surge_timer", 0.0),
@@ -631,6 +632,8 @@ class SaveSystem:
             # --- Unlock Skills ---
             for name, skill in player.skill_manager.skills.items():
                 skill.unlocked = (name in player_data["skills_unlocked"])
+
+            player.titles = set(player_data.get("titles", []))
 
             # --- Restore Quest Progress (including dynamic quest definitions) ---
             quest_manager.from_dict(quest_data)

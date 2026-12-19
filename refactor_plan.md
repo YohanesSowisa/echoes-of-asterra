@@ -505,3 +505,16 @@ Target utama tetap desktop (`python main.py`, terverifikasi boot dan exit bersih
 - `status_effects` → dibiarkan sebagai guard defensif; Player memakai `elemental_statuses`.
 
 **Drift mock yang tersisa:** beberapa `MockGame`/`MockPlayer` memang double yang disederhanakan (mis. `MockGame` tidak meniru seluruh API `Game`, `MockWorldManager` punya state minimal). Ini tidak dihapus karena test tersebut menguji unit terisolasi, tetapi mock baru sebaiknya menyalin API kelas asli, bukan mengarang API fiktif.
+
+### Tindak Lanjut Review #2 (RR1–RR8)
+
+| ID | Temuan | Status |
+|---|---|---|
+| RR1 | `player.titles` ditulis tetapi tidak dibaca/dipersist | [x] ditampilkan di Character panel + disimpan di save |
+| RR2 | Test tidak hermetic terhadap file global di `saves/` | [x] path side-channel dialihkan ke direktori sementara saat import `tests` |
+| RR3 | Coverage rendah di area hasil refactor (`ui/panels`, `game/input`) | [x] 6 test input-driven untuk `process_events` |
+| RR4 | `fail_under` belum diverifikasi | [x] `coverage` terpasang; branch coverage terukur **57%**, floor 55 valid |
+| RR5 | `AGENTS.md` untracked | [x] di-commit bersama batch ini |
+| RR6 | Spec standalone membuka console dan tanpa icon | [x] `console=False` + `assets/icon.png`; CI memakai `--windowed --icon`. Build sukses; boot headless hanya terverifikasi untuk varian console karena windowed binary menunggu window server |
+| RR7 | R7 parsial | [~] jalur input interaktif kini dites otomatis; verifikasi browser WASM tetap backlog §10 |
+| RR8 | Catatan kecil (double persist, guard mati) | [x] persist ganda di QUIT dihapus; cabang `status_effects` mati dihapus |

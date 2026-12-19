@@ -273,8 +273,6 @@ class Inventory:
                 player.cleansing_draught_timer = max(getattr(player, "cleansing_draught_timer", 0.0), item.stats["cleansing_draught_dur"])
                 if hasattr(player, "elemental_statuses") and "poison" in player.elemental_statuses:
                     del player.elemental_statuses["poison"]
-                if hasattr(player, "status_effects") and "poison" in player.status_effects:
-                    del player.status_effects["poison"]
                 used = True
 
             # Apply Leyline Surge Tonic buff

@@ -21,7 +21,6 @@ class GameInputMixin:
 
         for event in events:
             if event.type == pygame.QUIT:
-                self.persist_settings()
                 self.sound_manager.stop_music()
                 pygame.quit()
                 sys.exit()
